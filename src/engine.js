@@ -7,14 +7,16 @@ const { pattern, OFF, DIR } = require('../public/patterns');
 const COLS = 5;
 const POW = { attack: 100, partner: 90 };
 // Shared NP gauge (%). Gains: each hit of an attack (Arts hits more), being attacked, KOs and breaks.
-const METER = { arts: 4, other: 2, hurt: 3, ko: 5, brk: 8, max: 300, fs: 100, secondStart: 25 };
+const METER = { hit: 3, artsChain: 3, hurt: 3, ko: 5, brk: 8, max: 300, fs: 100, secondStart: 25 };
 const FS_COOLDOWN = 2; // can't fire an NP on back-to-back turns
 const PVE_GAUGE = 4;
 const TURN_LIMIT = 200; // total turns (both sides) before a battle is called a draw
 // Crit chance comes from each servant's Crit stat (FGO star generation and star absorption); Quick hits add a little more.
-const CRIT = { quickPerHit: 0.02, mult: 1.5 };
-// Card types: Buster hits harder, Arts charges more NP gauge, Quick crits more. Card buffs (e.g. Arts up) still apply.
-const CARD_MULT = { Buster: 1.1, Arts: 1, Quick: 0.9 };
+const CRIT = { mult: 1.5 };
+// Card types have no bonus on their own (card buffs like Arts up still apply). A chain where every servant
+// attacks with the same card type gets that card's bonus on its chain attacks:
+// Buster chain ×1.2 damage, Arts chain +3% NP gauge per hit (on top of +3%), Quick chain +20% crit chance.
+const CARD_CHAIN = { busterMult: 1.2, quickCrit: 0.2 };
 
 const rnd = () => Math.random();
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
@@ -35,7 +37,7 @@ function makeUnit(st, fid, aid, side, scale = 1) {
     statuses: {}, mods: [], breakCount: f.break, ko: false,
     guards: [], next: {}, timed: {}, cursePct: 0,
     npMode: fid === 'emiya' ? 'Buster' : null,
-    guts: [], evadeCharges: 0, stacks: 0, takenAcc: 0, takenPrev: 0, cls: null, immuneCard: null, bondUsed: false,
+    guts: [], evadeCharges: 0, stacks: 0, takenAcc: 0, takenPrev: 0, cls: null, bondUsed: false,
   };
   if (u.fx === 'cu-chulainn') u.guts.push({ hp: 1, label: 'Battle Continuation' });
   if (u.fx === 'heracles') u.guts.push({ hp: 0.5, label: 'God Hand', godHand: true });
@@ -322,6 +324,15 @@ function takenMult(st, att, tgt, o) {
   return m;
 }
 
+// the card type of the chain this servant is in, if every servant in it attacks with that card (else null)
+function chainCard(st, u) {
+  if (!onField(st, u)) return null;
+  const lane = slotUnits(st, u.side, colOf(st, u));
+  if (lane.length < 2 || !lane.includes(u)) return null;
+  const c = F(lane[0]).dmg;
+  return lane.every((x) => F(x).dmg === c) ? c : null;
+}
+
 // ---------- damage ----------
 // o: { power, card, hits, attack (normal/skill attack), final (NP), dir, mult, crit, critBonus, pierce, ignoreDef (0-1 or 'all'),
 //      ignoreDefBuffs, ignoreCut, statuses, breakExtra, iko, noDisadv, fixed (raw damage) }
@@ -340,13 +351,12 @@ function hit(st, att, tgt, o) {
       if (tgt.evadeCharges > 0) { tgt.evadeCharges--; log(st, `${SN(tgt)}: ${name(tgt)} vanishes into the mist and evades!`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
     }
   }
-  if (tgt.immuneCard && o.card === tgt.immuneCard && enemy) { log(st, `${SN(tgt)}: ${name(tgt)} is immune to ${o.card} now!`); ev(st, { t: 'block', uid: tgt.uid }); return 0; }
 
   let tm = 1, dmg, crit = false;
   if (o.fixed != null) {
     dmg = Math.max(0, Math.round(o.fixed));
   } else {
-    const A = att.base.atk * (CARD_MULT[o.card] || 1);
+    const A = att.base.atk;
     let D = tgt.base.def * (o.ignoreDefBuffs ? modProd(tgt, 'def', (m) => m.mult < 1) : modProd(tgt, 'def'));
     if (o.ignoreDef === 'all') D = Math.min(D, 50);
     else if (o.ignoreDef) D *= 1 - o.ignoreDef;
@@ -354,17 +364,16 @@ function hit(st, att, tgt, o) {
     tm = enemy ? affinityMult(st, att, tgt, o.atkCls) : 1;
     if ((o.noDisadv || hasAssist(att, 'chiron')) && tm < 1) tm = 1;
     m *= tm * (CLASS_BASE[F(att).type] || 1); // class base damage
+    const cc = o.attack ? chainCard(st, att) : null;
     if (o.attack && onField(st, att)) {
       const lane = slotUnits(st, att.side, colOf(st, att));
-      if (lane.length > 1 && lane.includes(att)) { // chain bonus: ×1.1 per servant in the chain, another ×1.1 if all share a class
-        m *= Math.pow(1.1, lane.length);
-        if (lane.every((x) => F(x).dmg === F(lane[0]).dmg)) m *= 1.1; // all one card type
-      }
+      if (lane.length > 1 && lane.includes(att)) m *= Math.pow(1.1, lane.length); // chain bonus: ×1.1 per servant in the chain
     }
+    if (cc === 'Buster') m *= CARD_CHAIN.busterMult;
     if (hasAssist(tgt, 'siegfried') && o.dir && o.dir === F(tgt).weak) m *= 1.3;
     crit = !!o.crit;
     if (!crit && (o.attack || o.final)) {
-      const ch = F(att).crit / 100 + (o.card === 'Quick' ? CRIT.quickPerHit * (o.hits || 1) : 0) + (o.critBonus || 0) + (att.next.critChance || 0);
+      const ch = F(att).crit / 100 + (cc === 'Quick' ? CARD_CHAIN.quickCrit : 0) + (o.critBonus || 0) + (att.next.critChance || 0);
       crit = rnd() < ch;
     }
     if (crit) m *= hasAssist(att, 'hassan-of-the-cursed-arm') ? 2 : CRIT.mult;
@@ -381,7 +390,7 @@ function hit(st, att, tgt, o) {
   ev(st, e);
 
   if (enemy) {
-    if (!o.final && o.attack) addMeter(st, att.side, (o.hits || 1) * (o.card === 'Arts' ? METER.arts : METER.other));
+    if (!o.final && o.attack) addMeter(st, att.side, (o.hits || 1) * (METER.hit + (o.card === 'Arts' && chainCard(st, att) === 'Arts' ? METER.artsChain : 0)));
     addMeter(st, tgt.side, METER.hurt);
     if (dmg >= before) addMeter(st, att.side, METER.ko);
     if (crit && hasAssist(att, 'francis-drake')) addMeter(st, att.side, 5);
@@ -451,7 +460,7 @@ function koUnit(st, u, by, card) {
     u.hp = g.hp < 1 ? Math.max(1, Math.round(u.maxHp * g.hp)) : 1;
     log(st, `${SN(u)}! ${name(u)} refuses to fall (${u.hp} HP).`);
     ev(st, { t: 'heal', uid: u.uid, n: u.hp });
-    if (g.godHand && card) { u.immuneCard = card; log(st, `${name(u)} now takes no damage from ${card}.`); ev(st, { t: 'status', uid: u.uid, s: `${card} immune` }); }
+    if (g.godHand) { buff(u, 'atk', 1.2, 999); log(st, `${name(u)} rises stronger: +20% damage for the rest of the battle.`); ev(st, { t: 'status', uid: u.uid, s: 'ATK↑' }); }
     if (g.evade) u.guards.push('evadeAll');
     return;
   }
@@ -650,7 +659,7 @@ function noblePhantasm(st, u, oc) {
       if (card === 'Buster') foes.forEach((t) => H(t, 150, { ignoreDef: Math.min(0.9, 0.3 * E) }));
       else { foes.forEach((t) => H(t, 140)); addMeter(st, u.side, Math.round(20 * E)); log(st, `+${Math.round(20 * E)}% NP gauge.`); }
       break;
-    case 'cu-chulainn': fronts.forEach((t) => H(t, 260, { pierce: true, iko: 0.6 * E })); fronts.filter((t) => !t.ko).forEach((t) => { debuff(st, t, 'def', 1 - 0.3 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); }); break;
+    case 'cu-chulainn': fronts.forEach((t) => H(t, 260, { pierce: true, iko: 0.3 * E })); fronts.filter((t) => !t.ko).forEach((t) => { debuff(st, t, 'def', 1 - 0.3 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); }); break;
     case 'medusa': foes.forEach((t) => H(t, 150 * D)); break;
     case 'sasaki-kojiro': fronts.forEach((t) => M(t, 285 * D, 3, { pierce: true, critBonus: 0.3 })); break;
     case 'medea': fronts.forEach((t) => { H(t, 140 * D); if (!t.ko) { removeBuffs(st, t); t.cd = Math.max(t.cd, F(t).skill.cd); log(st, `Rule Breaker severs ${name(t)}'s magecraft — buffs gone, skill back on full cooldown.`); } }); break;
@@ -668,7 +677,7 @@ function noblePhantasm(st, u, oc) {
     case 'iskandar': { const allyN = allAlive(st, u.side).length - 1; foes.forEach((t) => H(t, 165 * D * (1 + 0.1 * allyN))); log(st, `The Army of the King: +${allyN * 10}% damage.`); break; }
     case 'gilles-de-rais': foes.forEach((t) => { H(t, 150); if (!t.ko) { debuff(st, t, 'def', 1 - 0.2 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); } }); break;
     case 'hassan-of-the-hundred-personas': fronts.forEach((t) => { M(t, 250, 13); addMeter(st, u.side, Math.round(13 * E)); }); break;
-    case 'hassan-of-the-cursed-arm': fronts.forEach((t) => H(t, 230, { iko: 1 + 0.5 * (oc - 1) })); break;
+    case 'hassan-of-the-cursed-arm': fronts.forEach((t) => H(t, 230, { iko: 0.3 + 0.15 * (oc - 1) })); break;
     case 'lancelot': foes.forEach((t) => M(t, 150, 2, { breakExtra: Math.round(E) })); break;
     case 'mordred': { const ko0 = st.koCount; foes.forEach((t) => H(t, 170)); if (st.koCount > ko0) { addMeter(st, u.side, Math.round(20 * E)); log(st, `Clarent Blood Arthur claims a victim: +${Math.round(20 * E)}% NP gauge.`); } break; }
     case 'siegfried': lane3.forEach((t) => H(t, 220 * D * (traitOf(t, 'Dragon') ? 1.5 : 1))); break;
@@ -1075,7 +1084,6 @@ function scorePlacement(st, sideIdx, placement) {
     for (const a of F(e).arrows) {
       const t = occ(mine, c + OFF[a]);
       if (!t) continue;
-      if (t.u.immuneCard && t.u.immuneCard === F(e).dmg) continue;
       let s = 0.8 * affinityMult(st, e, t.u);
       if (DIR[a] === F(t.u).weak) s += 0.5;
       score -= s * (t.u.hp < t.u.maxHp * 0.3 ? 1.5 : 1);

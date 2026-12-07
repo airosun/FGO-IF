@@ -428,7 +428,7 @@ function renderPanel() {
   if (u.side === you && canPlan() && leadUid && !u.ko) {
     const lf = FD(me.units[leadUid]);
     html += `<div class="row2" style="grid-template-columns:1fr"><button data-a="disband" class="${mode === 'disband' ? 'on' : ''}">${mode === 'disband' ? 'Tap an empty lane…' : 'Break chain'}</button></div>
-      <p class="note">In a chain with ${esc(lf.name)}: attacks right after it, along its arrows, with its own ${esc(f.dmg)} card but ${esc(lf.name)}'s class affinity (${esc(lf.type)}), every turn until the chain is broken. Enemy hits on that lane hit both.</p>`;
+      <p class="note">In a chain with ${esc(lf.name)}: attacks right after it, along its arrows, with its own ${esc(f.dmg)} card but ${esc(lf.name)}'s class affinity (${esc(lf.type)}), every turn until the chain is broken. Enemy hits on that lane hit both.${f.dmg === lf.dmg ? ` <b class="cw ${CARD_CLS[f.dmg]}">${esc(f.dmg)} chain</b>: ${{ Buster: '×1.2 damage', Arts: '+3% more NP gauge per hit', Quick: '+20% crit chance' }[f.dmg]}.` : ''}</p>`;
   } else if (u.side === you && canPlan() && onField && !u.ko) {
     const act = actionOf(u.uid);
     const leading = (plan.stacks[u.uid] || []).length;

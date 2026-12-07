@@ -7,7 +7,7 @@ A Toaru IF (A Certain Magical Index: Imaginary Fest)-style lane battler with Fat
 - Playback shows all movement first, then each lane 1 → 5 acts one at a time
 - Stats: HP, ATK, DEF, Crit % (from FGO star generation + star absorption) and Death % (FGO death rate, multiplies instant-death chances)
 - Card types: each servant attacks with the card it has most of in its FGO deck (ties go to its NP card).
-  Buster ×1.1 damage, Arts +4% NP gauge per hit, Quick +2% crit per hit (×0.9 damage); card buffs boost that card's attacks and NPs
+  No card bonus on its own (card buffs still apply); a chain of all one card gets Buster ×1.2 damage, Arts +3% gauge per hit, or Quick +20% crit
 - One shared team NP gauge (max 300%). An NP costs 100% (Overcharge: 200% / 300%), and that servant can't fire another on its next turn
 - One signature skill per servant (Attack skills are the attack; Support skills replace it)
 - FGO class affinity (×1.5 / ×0.75, Berserkers deal and take ×2)
