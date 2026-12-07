@@ -1,7 +1,7 @@
 // FGO-IF battle engine — server-authoritative.
 // A turn: the active player locks in a plan (moves/swap + one action per servant). Resolution then plays
 // as an ordered timeline of steps: all movement first, then each lane 1 → 5 acts (attack, skill or Noble Phantasm).
-const { fighters, assists, HP_SCALE, AFFINITY } = require('./data');
+const { fighters, assists, HP_SCALE, AFFINITY, CLASS_BASE } = require('./data');
 const { pattern, OFF, DIR } = require('../public/patterns');
 
 const COLS = 5;
@@ -269,8 +269,8 @@ function removeDebuffs(st, u, max = 99) {
 }
 const modProd = (u, key, filter) => u.mods.filter((m) => m.stat === key && (!filter || filter(m))).reduce((p, m) => p * m.mult, 1);
 function affinityMult(st, att, tgt) {
-  const v = (AFFINITY[clsOf(att)] || {})[clsOf(tgt)] || 0;
-  return v > 0 ? 1 + v / 100 : v < 0 ? 1 + v / 200 : 1;
+  const v = (AFFINITY[clsOf(att)] || {})[clsOf(tgt)];
+  return v == null ? 1 : v;
 }
 const enemyAcross = (st, u) => at(st, 1 - u.side, colOf(st, u));
 const neighbors = (st, u) => [...slotUnits(st, u.side, colOf(st, u) - 1), ...slotUnits(st, u.side, colOf(st, u) + 1)];
@@ -339,7 +339,7 @@ function hit(st, att, tgt, o) {
     let m = (o.mult || 1) * dealtMult(st, att, tgt, o) * takenMult(st, att, tgt, o);
     tm = enemy ? affinityMult(st, att, tgt) : 1;
     if ((o.noDisadv || hasAssist(att, 'chiron')) && tm < 1) tm = 1;
-    m *= tm;
+    m *= tm * (CLASS_BASE[F(att).type] || 1); // class base damage
     if (o.attack && onField(st, att)) {
       const lane = slotUnits(st, att.side, colOf(st, att));
       if (lane.length > 1 && lane.includes(att)) { // chain bonus: ×1.1 per servant in the chain, another ×1.1 if all share a class

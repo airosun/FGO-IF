@@ -4,21 +4,7 @@ const ROWS = require('./servants');
 
 const HP_SCALE = 10;
 
-// Class affinity, same two-way chart as FGO-Brawl: AFFINITY[attacker][defender] = bonus.
-// +50 → ×1.5, +100 → ×2, −50 → ×0.75 (see affinityMult in the engine).
-const AFFINITY = {
-  Saber: { Lancer: 50, Berserker: 100, Archer: -50, Ruler: -50 },
-  Archer: { Saber: 50, Berserker: 100, Lancer: -50, Ruler: -50 },
-  Lancer: { Archer: 50, Berserker: 100, Saber: -50, Ruler: -50 },
-  Rider: { Caster: 50, Berserker: 100, Assassin: -50, Ruler: -50 },
-  Caster: { Assassin: 50, Berserker: 100, Rider: -50, Ruler: -50 },
-  Assassin: { Rider: 50, Berserker: 100, Caster: -50, Ruler: -50 },
-  Berserker: { Saber: 100, Archer: 100, Lancer: 100, Rider: 100, Caster: 100, Assassin: 100, Berserker: 100, Ruler: 100, Avenger: 100, 'Moon Cancer': 100, 'Alter Ego': 100 },
-  Ruler: { 'Moon Cancer': 50, Berserker: 100, Avenger: -50 },
-  Avenger: { Ruler: 50, Berserker: 100, 'Moon Cancer': -50 },
-  'Moon Cancer': { Avenger: 50, Berserker: 100, Ruler: -50 },
-  'Alter Ego': { Rider: 50, Caster: 50, Assassin: 50, Berserker: 100, Saber: -50, Archer: -50, Lancer: -50 },
-};
+const { ALL_CLASSES, CLASS_BASE, AFFINITY } = require('./affinity');
 const CLASSES = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker', 'Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego'];
 
 const STATUSES = {
@@ -64,4 +50,4 @@ for (const [id, s] of Object.entries(STATUSES)) statuses[id] = { id, name: s[0],
 const TYPE_BONUS = 1;
 function formOf(fid) { return fighters[fid]; }
 
-module.exports = { fighters, assists, statuses, bosses: {}, HP_SCALE, TYPE_BONUS, AFFINITY, CLASSES, formOf };
+module.exports = { fighters, assists, statuses, bosses: {}, HP_SCALE, TYPE_BONUS, AFFINITY, CLASS_BASE, ALL_CLASSES, CLASSES, formOf };

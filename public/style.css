@@ -600,7 +600,10 @@ button.big.danger { background: linear-gradient(180deg, #ff6b81, #e8344f); color
 .affWrap { overflow-x: auto; }
 .affT { border-collapse: collapse; font-size: 10.5px; width: 100%; table-layout: fixed; }
 .affT thead th:first-child, .affT tbody th { width: 92px; }
-.typesheet { max-width: 560px; }
+.typesheet { max-width: 760px; }
+.affT tr.offRoster, .affT th.offRoster { opacity: .45; }
+.affT td.base { font-weight: 700; }
+.affT td.base.up { color: #8ff0b8; } .affT td.base.dn { color: #ff9fb0; }
 .affT th, .affT td { border: 1px solid var(--line); padding: 3px 2px; text-align: center; white-space: nowrap; }
 .affT tbody th { text-align: left; }
 .aff.up { background: rgba(57, 210, 122, .25); color: #8ff0b8; font-weight: 700; }
@@ -608,3 +611,4 @@ button.big.danger { background: linear-gradient(180deg, #ff6b81, #e8344f); color
 .aff.dn { background: rgba(255, 84, 104, .2); color: #ff9fb0; }
 b.aff { padding: 1px 5px; border-radius: 4px; }
 .chip.card.cB { background: var(--Buster); color: #111; } .chip.card.cA { background: var(--Arts); color: #111; } .chip.card.cQ { background: var(--Quick); color: #111; }
+.t-Shielder { background: #c9d3ff; } .t-Foreigner { background: #7b5cff; } .t-Pretender { background: #e0b04f; } .t-Beast-D, .t-Beast-S, .t-Beast-U { background: #8b1e2d; }

@@ -108,10 +108,13 @@ $('#btnQuit').onclick = () => { if (confirm('Leave this battle?')) leave(); };
 $('#btnSpeed').textContent = speed < 1 ? '2x' : '1x';
 function renderAffinity() {
   if (!DATA || !DATA.affinity) return;
-  const C = DATA.classes, A = DATA.affinity;
-  const ab = (c) => ({ Saber: 'SB', Archer: 'AR', Lancer: 'LN', Rider: 'RD', Caster: 'CS', Assassin: 'AS', Berserker: 'BS', Ruler: 'RL', Avenger: 'AV', 'Moon Cancer': 'MC', 'Alter Ego': 'AE' }[c] || c.slice(0, 2));
-  const cell = (a, d) => { const v = (A[a] || {})[d] || 0; return v > 0 ? `<td class="aff ${v >= 100 ? 'up2' : 'up'}">${v >= 100 ? '2' : '1.5'}</td>` : v < 0 ? '<td class="aff dn">.75</td>' : '<td></td>'; };
-  $('#affTable').innerHTML = `<table class="affT"><thead><tr><th></th>${C.map((c) => `<th title="${c}"><i class="tdot t-${tk(c)}"></i>${ab(c)}</th>`).join('')}</tr></thead><tbody>${C.map((a) => `<tr><th title="${a}"><i class="tdot t-${tk(a)}"></i>${a}</th>${C.map((d) => cell(a, d)).join('')}</tr>`).join('')}</tbody></table>`;
+  const C = DATA.allClasses || DATA.classes, A = DATA.affinity, B = DATA.classBase || {};
+  const inGame = new Set(DATA.classes);
+  const ab = (c) => ({ Shielder: 'SH', Saber: 'SB', Archer: 'AR', Lancer: 'LN', Rider: 'RD', Caster: 'CS', Assassin: 'AS', Berserker: 'BS', Ruler: 'RL', Avenger: 'AV', 'Moon Cancer': 'MC', 'Alter Ego': 'AE', Foreigner: 'FR', Pretender: 'PR', 'Beast-D': 'BD', 'Beast-S': 'BSt', 'Beast-U': 'BU' }[c] || c.slice(0, 2));
+  const fmt = (v) => String(v).replace(/^0\./, '.');
+  const cell = (a, d) => { const v = (A[a] || {})[d]; return v == null || v === 1 ? '<td></td>' : `<td class="aff ${v >= 2 ? 'up2' : v > 1 ? 'up' : 'dn'}">${fmt(v)}</td>`; };
+  const cls = (c) => (inGame.has(c) ? '' : 'class="offRoster"');
+  $('#affTable').innerHTML = `<table class="affT"><thead><tr><th></th><th title="Base damage">Base</th>${C.map((c) => `<th title="${c}" ${cls(c)}><i class="tdot t-${tk(c)}"></i>${ab(c)}</th>`).join('')}</tr></thead><tbody>${C.map((a) => `<tr ${cls(a)}><th title="${a}"><i class="tdot t-${tk(a)}"></i>${a}</th><td class="base ${B[a] > 1 ? 'up' : B[a] < 1 ? 'dn' : ''}">×${B[a] ?? 1}</td>${C.map((d) => cell(a, d)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 document.querySelectorAll('.btnTypes').forEach((b) => b.onclick = () => { renderAffinity(); $('#types').classList.add('open'); });
 $('#types').onclick = (e) => { if (e.target.id === 'types') $('#types').classList.remove('open'); };
