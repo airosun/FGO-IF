@@ -612,3 +612,9 @@ button.big.danger { background: linear-gradient(180deg, #ff6b81, #e8344f); color
 b.aff { padding: 1px 5px; border-radius: 4px; }
 .chip.card.cB { background: var(--Buster); color: #111; } .chip.card.cA { background: var(--Arts); color: #111; } .chip.card.cQ { background: var(--Quick); color: #111; }
 .t-Shielder { background: #c9d3ff; } .t-Foreigner { background: #7b5cff; } .t-Pretender { background: #e0b04f; } .t-Beast-D, .t-Beast-S, .t-Beast-U { background: #8b1e2d; }
+
+.costInfo { font-size: 13px; color: var(--muted); margin-left: auto; margin-right: 10px; white-space: nowrap; }
+.costInfo b { color: var(--accent); font-size: 15px; } .costInfo b.over { color: var(--bad); }
+.gcell { position: relative; }
+.costTag { position: absolute; top: 4px; right: 4px; background: rgba(13, 15, 26, .85); color: var(--accent); font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 8px; }
+.costTag.over { color: var(--bad); }

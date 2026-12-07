@@ -155,12 +155,14 @@ function renderBuilder() {
     const f = FD(t);
     const a = t.aid && DATA.assists[t.aid];
     html += `<div class="tslot filled"><button class="x" data-rm="${i}">✕</button><span class="lbl">${lbl}</span>
-      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)}</span></span>
+      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}</small></span></span>
       ${DATA.fighters[t.fid].forms ? `<select data-form="${i}" class="formSel">${DATA.fighters[t.fid].formOrder.map((fn) => `<option value="${fn}" ${fn === (t.form || DATA.fighters[t.fid].startForm) ? 'selected' : ''}>Start: ${esc(fn)}</option>`).join('')}</select>` : ''}
       ${(DATA.fighters[t.fid].skins || []).length ? `<select data-skin="${i}" class="formSel">${costumesOf(DATA.fighters[t.fid]).map((c) => `<option value="${c.id || ''}" ${(c.id || null) === (t.skin || null) ? 'selected' : ''}>Costume: ${esc(c.name)}</option>`).join('')}</select>` : ''}
       ${(() => { const b = DATA.assists[DATA.fighters[t.fid].bond]; return `<button class="spBtn ${a ? 'has' : ''}" data-sp="${i}">${spiritIcon(b)}<span><b>${esc(b.name)}</b><small>${a ? 'Bond CE equipped · tap to remove' : 'Tap to equip Bond CE'}</small></span></button>`; })()}</div>`;
   }
   $('#team').innerHTML = html;
+  const cost = teamCost(), cap = DATA.teamCost || 999;
+  $('#costInfo').innerHTML = `Cost <b class="${cost > cap ? 'over' : ''}">${cost}</b> / ${cap}`;
   $('#team').querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { team.splice(+b.dataset.rm, 1); saveTeam(); renderBuilder(); });
   $('#team').querySelectorAll('[data-form]').forEach((s) => s.onchange = () => { team[+s.dataset.form].form = s.value; saveTeam(); renderBuilder(); });
   $('#team').querySelectorAll('[data-skin]').forEach((s) => s.onchange = () => { team[+s.dataset.skin].skin = s.value || undefined; saveTeam(); renderBuilder(); });
@@ -169,16 +171,18 @@ function renderBuilder() {
   document.querySelectorAll('#fTypes button').forEach((b) => b.classList.toggle('on', b.dataset.type === bfilter.type));
   const bq = bfilter.q.toLowerCase();
   const bmatch = (f) => (!bfilter.type || f.type === bfilter.type || (f.forms && Object.values(f.forms).some((fm) => fm.type === bfilter.type))) && (!bq || f.name.toLowerCase().includes(bq) || f.series.toLowerCase().includes(bq));
-  $('#fGrid').innerHTML = Object.values(DATA.fighters).filter(bmatch).sort(bySort).map((f) => `<div class="gcell ${team.some((t) => t.fid === f.id) ? 'picked' : ''} ${focusF === f.id ? 'focus' : ''}" data-f="${f.id}">${portrait(f)}${noTag(f)}<div class="nm"><i class="tdot t-${tk(f.type)}"></i> ${esc(f.name)}</div></div>`).join('');
+  $('#fGrid').innerHTML = Object.values(DATA.fighters).filter(bmatch).sort(bySort).map((f) => `<div class="gcell ${team.some((t) => t.fid === f.id) ? 'picked' : ''} ${focusF === f.id ? 'focus' : ''}" data-f="${f.id}">${portrait(f)}${noTag(f)}<div class="nm"><i class="tdot t-${tk(f.type)}"></i> ${esc(f.name)}</div><span class="costTag ${!team.some((t) => t.fid === f.id) && teamCost() + f.cost > (DATA.teamCost || 999) ? 'over' : ''}">${f.cost}</span></div>`).join('');
   $('#fGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => { focusF = c.dataset.f; openDexEntry('f', c.dataset.f, { pick: true }); });
   const ready = me && me.ready;
-  $('#btnReady').textContent = ready ? 'Waiting for opponent…' : team.length < 3 ? `Pick ${3 - team.length} more` : 'Ready';
-  $('#btnReady').disabled = ready || team.length < 3;
+  const over = cost > cap;
+  $('#btnReady').textContent = ready ? 'Waiting for opponent…' : team.length < 3 ? `Pick ${3 - team.length} more` : over ? `Over cost by ${cost - cap}` : 'Ready';
+  $('#btnReady').disabled = ready || team.length < 3 || over;
   $('#btnClear').disabled = ready || !team.length;
 }
 const bfilter = { q: '', type: '' };
 $('#fSearch').oninput = (e) => { bfilter.q = e.target.value; renderBuilder(); };
 document.querySelectorAll('#fTypes button').forEach((b) => b.onclick = () => { bfilter.type = bfilter.type === b.dataset.type ? '' : b.dataset.type; renderBuilder(); });
+const teamCost = () => team.reduce((n, t) => n + ((DATA.fighters[t.fid] || {}).cost || 0), 0);
 function saveTeam() { localStorage.setItem('fgoif-team', JSON.stringify(team)); }
 // Clear team: second tap within 3s confirms
 let clearArm = null;
@@ -194,7 +198,12 @@ $('#btnClear').onclick = () => {
   team = []; focusF = null; saveTeam(); renderBuilder(); toast('Team cleared', true);
 };
 $('#btnRandom').onclick = () => {
-  const fs = Object.keys(DATA.fighters).sort(() => Math.random() - .5).slice(0, 6);
+  const cap = DATA.teamCost || 999, fs = [];
+  let c = 0;
+  for (const f of Object.keys(DATA.fighters).sort(() => Math.random() - .5)) {
+    if (fs.length >= 6) break;
+    if (c + DATA.fighters[f].cost + (5 - fs.length) * 3 <= cap) { fs.push(f); c += DATA.fighters[f].cost; }
+  }
   team = fs.map((fid) => ({ fid, aid: Math.random() < 0.6 ? DATA.fighters[fid].bond : null })); saveTeam(); renderBuilder();
 };
 $('#btnReady').onclick = () => socket.emit('team', { team, placement: [0, 2, 4] });
@@ -206,7 +215,7 @@ function arrowsHTML(pat, enemy, changed) {
 function fighterDetail(f) {
   const inTeam = team.some((t) => t.fid === f.id);
   return `<h3><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)} <span class="muted" style="font-size:12px;font-weight:400">${esc(f.series)}</span></h3>
-  <div class="chips"><span class="chip">${f.type}</span><span class="chip">Attacks: ${esc(f.dmg)}</span><span class="chip">NP: ${esc(f.npCard)}</span><span class="chip">Weak: ${f.weak} · Break ${f.break}</span></div>
+  <div class="chips"><span class="chip">${f.type}</span><span class="chip">Cost ${f.cost}</span><span class="chip">Attacks: ${esc(f.dmg)}</span><span class="chip">NP: ${esc(f.npCard)}</span><span class="chip">Weak: ${f.weak} · Break ${f.break}</span></div>
   ${arrowsHTML(pattern(f, {}, { type: 'attack' }), false)}
   <div class="stats"><div><b>${f.hp * 10}</b><small>HP</small></div><div><b>${f.buster}</b><small>Buster</small></div><div><b>${f.arts}</b><small>Arts</small></div><div><b>${f.quick}</b><small>Quick</small></div><div><b>${f.def}</b><small>DEF</small></div></div>
   <div class="kit"><p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind} · CD ${f.skill.cd} · ready turn ${f.skill.startCd + 1}</span> — ${esc(f.skill.text)}</p>
@@ -852,7 +861,7 @@ function openDexEntry(tab, id, opt = {}) {
   const pk = el.querySelector('[data-pick]');
   if (pk) pk.onclick = () => {
     if (tEntry()) team = team.filter((t) => t.fid !== id);
-    else if (team.length < 6) team.push({ fid: id, aid: null, skin: opt.skin || undefined, form: opt.form || undefined });
+    else if (team.length < 6 && teamCost() + DATA.fighters[id].cost <= (DATA.teamCost || 999)) team.push({ fid: id, aid: null, skin: opt.skin || undefined, form: opt.form || undefined });
     saveTeam(); renderBuilder(); $('#dexSheet').classList.remove('open');
   };
   el.querySelectorAll('[data-gof]').forEach((b) => b.onclick = () => openDexEntry('f', b.dataset.gof));
@@ -882,7 +891,7 @@ function fighterDex(f0, opt) {
   const bond = DATA.assists[f0.bond];
   return `<button class="ghost small dexClose">✕</button>
   <div class="dexHead"><div class="dexArt">${portrait({ art: big })}</div>
-    <div><h2>${esc(sk.display || f0.name)}</h2><div class="muted">#${f0.noLabel || f0.no} · ${'★'.repeat(f0.rarity) || '0★'} · ${esc(f0.type)}</div>
+    <div><h2>${esc(sk.display || f0.name)}</h2><div class="muted">#${f0.noLabel || f0.no} · ${'★'.repeat(f0.rarity) || '0★'} · ${esc(f0.type)} · Cost ${f0.cost}</div>
     <div class="chips"><span class="chip t-${tk(f.type)}">${f.type}</span><span class="chip">Attacks: ${esc(f.dmg)}</span><span class="chip">NP: ${esc(f.npCard)}</span><span class="chip">Weak: ${f.weak}</span><span class="chip">Break ${f.break}</span></div></div></div>
   ${skins.length > 1 ? `<div class="dexSec">Costumes</div><div class="skinRow">${skins.map((c) => `<button class="skinT ${c === sk ? 'on' : ''}" data-skin="${c.id || ''}" title="${esc(c.name)}">${portrait({ art: c.art })}<small>${esc(c.name)}</small></button>`).join('')}</div>` : ''}
   ${form ? `<div class="dexSec">${f0.id === 'pt' ? 'Pokémon' : 'Blades'}</div><div class="seg">${f0.formOrder.map((fn) => `<button class="${fn === form ? 'on' : ''}" data-form="${fn}">${esc(fn)}</button>`).join('')}</div>` : ''}
@@ -895,7 +904,7 @@ function fighterDex(f0, opt) {
   <div class="dexSec">Noble Phantasm <span class="muted">· ${esc(f.npCard)}</span></div>
   <p><b>${esc(fin.name)}</b><br>${esc(fin.text)}</p>
   ${f.traits && f.traits.length ? `<div class="dexSec">Traits</div><div class="chipRow">${f.traits.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
-  ${opt.pick ? (() => { const inT = team.some((t) => t.fid === f0.id); return `<div class="pickBar"><button class="big ${inT ? 'danger' : ''}" data-pick ${!inT && team.length >= 6 ? 'disabled' : ''}>${inT ? 'Remove from team' : team.length >= 6 ? 'Team is full' : `Add to team · ${team.length < 3 ? `Starter ${team.length + 1}` : `Bench ${team.length - 2}`}`}</button></div>`; })() : ''}
+  ${opt.pick ? (() => { const inT = team.some((t) => t.fid === f0.id); const cap = DATA.teamCost || 999; const overC = !inT && teamCost() + f0.cost > cap; return `<div class="pickBar"><button class="big ${inT ? 'danger' : ''}" data-pick ${!inT && (team.length >= 6 || overC) ? 'disabled' : ''}>${inT ? 'Remove from team' : team.length >= 6 ? 'Team is full' : overC ? `Over cost (${teamCost()} + ${f0.cost} > ${cap})` : `Add to team · ${team.length < 3 ? `Starter ${team.length + 1}` : `Bench ${team.length - 2}`} · cost ${teamCost() + f0.cost}/${cap}`}</button></div>`; })() : ''}
   ${bond ? `<div class="dexSec">Bond CE</div><div class="chipRow"><button class="chip link" data-gos="${bond.id}">${spiritIcon(bond)} ${esc(bond.name)}</button></div><p class="muted" style="margin-top:4px">${esc(bond.effectText)}</p>` : ''}`;
 }
 function spiritDex(a, opt = {}) {

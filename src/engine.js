@@ -1,7 +1,7 @@
 // FGO-IF battle engine — server-authoritative.
 // A turn: the active player locks in a plan (moves/swap + one action per servant). Resolution then plays
 // as an ordered timeline of steps: all movement first, then each lane 1 → 5 acts (attack, skill or Noble Phantasm).
-const { fighters, assists, HP_SCALE, AFFINITY, CLASS_BASE } = require('./data');
+const { fighters, assists, HP_SCALE, TEAM_COST, AFFINITY, CLASS_BASE } = require('./data');
 const { pattern, OFF, DIR } = require('../public/patterns');
 
 const COLS = 5;
@@ -55,6 +55,8 @@ function makeSide(st, name, team, side, opts = {}) {
 function validateTeam(team) {
   if (!Array.isArray(team) || team.length < 3 || team.length > 6) return 'Pick 3 to 6 servants.';
   const seen = new Set();
+  const cost = team.reduce((n, t) => n + ((fighters[t.fid] || {}).cost || 0), 0);
+  if (cost > TEAM_COST) return `Team cost ${cost} is over the limit of ${TEAM_COST}.`;
   for (const t of team) {
     if (!fighters[t.fid]) return 'Unknown servant.';
     if (seen.has(t.fid)) return 'Each servant can only be picked once.';
@@ -67,8 +69,15 @@ function validateTeam(team) {
   return null;
 }
 
+// n random servants that fit under the team cost
 function randomTeam(n, excludeF = []) {
-  const fids = shuffle(Object.keys(fighters).filter((f) => !excludeF.includes(f))).slice(0, n);
+  const fids = [];
+  let cost = 0;
+  for (const f of shuffle(Object.keys(fighters).filter((x) => !excludeF.includes(x)))) {
+    if (fids.length >= n) break;
+    const left = n - fids.length - 1; // leave room for the cheapest servants in the remaining slots
+    if (cost + fighters[f].cost + left * 3 <= TEAM_COST) { fids.push(f); cost += fighters[f].cost; }
+  }
   return fids.map((fid) => ({ fid, aid: rnd() < 0.6 ? fighters[fid].bond : null }));
 }
 

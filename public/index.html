@@ -48,7 +48,7 @@
         <button class="ghost small btnTypes">Classes</button>
         <button class="small" id="btnRandom">Random</button>
       </header>
-      <div class="lobbyRow"><div id="lobby" class="lobby"></div><button class="ghost small" id="btnClear">Clear team</button></div>
+      <div class="lobbyRow"><div id="lobby" class="lobby"></div><span id="costInfo" class="costInfo"></span><button class="ghost small" id="btnClear">Clear team</button></div>
       <div class="team" id="team"></div>
       <div class="filterBar">
         <div class="searchRow"><input id="fSearch" class="dexSearch" placeholder="Search servants or class"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
@@ -176,6 +176,7 @@
           <li><b>Placing servants:</b> tap a servant, then tap another to swap their lanes. Or drag: drop on an empty lane to move there, or drop on a servant to join its chain.</li>
           <li><b>Swap</b> a field servant with a bench servant (5-turn cooldown). Defeated servants are replaced from the bench automatically.</li>
           <li><b>Statuses:</b> Stun — can't act. Charm — can't act or move. Skill Seal / NP Seal — that action is blocked. Burn 5%, Poison 8%, Curse (stated %) of max HP each turn. Bleed — 5% each time it attacks. Evade dodges attacks and skills but not NPs; Invincible dodges everything. Guts survives one KO.</li>
+          <li><b>Team cost:</b> each servant costs what it does in FGO (5★ 16, 4★ 12, 3★ 7, 2★ 4, 1★ 3, Angra Mainyu 4), and your team of up to 6 must total 70 or less. CEs have no cost yet.</li>
           <li><b>CEs:</b> each servant can equip one CE. Right now that's its own <b>Bond CE</b>, a passive that only works on that servant. Enemy CEs stay hidden until they activate.</li>
         </ol>
         <button class="big" id="btnHowClose">Got it</button>

@@ -4,6 +4,11 @@ const ROWS = require('./servants');
 
 const HP_SCALE = 10;
 
+// Team cost: each servant costs what it does in FGO (by rarity), and a team of up to 6 must fit under TEAM_COST.
+// CEs have no cost yet.
+const COST_BY_RARITY = { 5: 16, 4: 12, 3: 7, 2: 4, 1: 3, 0: 4 }; // 0★ = Angra Mainyu, cost 4 in FGO
+const TEAM_COST = 70;
+
 const { ALL_CLASSES, CLASS_BASE, AFFINITY } = require('./affinity');
 const CLASSES = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker', 'Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego'];
 
@@ -26,7 +31,7 @@ for (const r of ROWS) {
   const [sName, sKind, sCd, sStart, sText, sShape] = r.skill;
   const [npName, npShape, npText] = r.final;
   fighters[r.id] = {
-    id: r.id, name: r.name, type: r.cls, series: r.cls, rarity: r.rarity, no: r.no, noLabel: String(r.no),
+    id: r.id, name: r.name, type: r.cls, series: r.cls, rarity: r.rarity, cost: COST_BY_RARITY[r.rarity], no: r.no, noLabel: String(r.no),
     art: r.art.replace(/\.[^.]+$/, ''), img: r.art,
     dmg: r.dmg, npCard: r.np, deck: r.deck, hits: r.hits, npHits: r.npHits,
     arrows: r.arrows.split(' '), hp: r.hp, buster: r.buster, arts: r.arts, quick: r.quick, def: r.df,
@@ -50,4 +55,4 @@ for (const [id, s] of Object.entries(STATUSES)) statuses[id] = { id, name: s[0],
 const TYPE_BONUS = 1;
 function formOf(fid) { return fighters[fid]; }
 
-module.exports = { fighters, assists, statuses, bosses: {}, HP_SCALE, TYPE_BONUS, AFFINITY, CLASS_BASE, ALL_CLASSES, CLASSES, formOf };
+module.exports = { fighters, assists, statuses, bosses: {}, HP_SCALE, TEAM_COST, TYPE_BONUS, AFFINITY, CLASS_BASE, ALL_CLASSES, CLASSES, formOf };

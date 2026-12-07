@@ -11,6 +11,7 @@ A Toaru IF (A Certain Magical Index: Imaginary Fest)-style lane battler with Fat
 - One signature skill per servant (Attack skills are the attack; Support skills replace it)
 - FGO class affinity (×1.5 / ×0.75, Berserkers deal and take ×2)
 - Chains: a partner stacks on a leader's lane and attacks with the leader's card type, using its own stat for that card
+- Team cost: servants cost what they do in FGO by rarity (16/12/7/4/3), team total ≤ 70 (`TEAM_COST` in src/data.js); CEs have no cost yet
 - Bond CEs: one CE per servant; a Bond CE only works on its own servant
 - PvP rooms (4-letter code) and PvE vs CPU (3 waves; CPU servants fire their NP when their gauge fills)
 

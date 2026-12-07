@@ -2,13 +2,13 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
-const { fighters, assists, statuses, bosses, AFFINITY, CLASS_BASE, ALL_CLASSES, CLASSES } = require('./src/data');
+const { fighters, assists, statuses, bosses, AFFINITY, CLASS_BASE, ALL_CLASSES, CLASSES, TEAM_COST } = require('./src/data');
 const engine = require('./src/engine');
 
 const app = express();
 app.set('trust proxy', 1); // Render sits in front: use the client's IP
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/api/data', (req, res) => res.json({ fighters, assists, statuses, bosses, affinity: AFFINITY, classBase: CLASS_BASE, allClasses: ALL_CLASSES, classes: CLASSES }));
+app.get('/api/data', (req, res) => res.json({ fighters, assists, statuses, bosses, affinity: AFFINITY, classBase: CLASS_BASE, allClasses: ALL_CLASSES, classes: CLASSES, teamCost: TEAM_COST }));
 app.get('/healthz', (req, res) => res.send('ok'));
 
 // ---- Sprite Studio: per-image focus (zoom + focal point) ----
