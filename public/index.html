@@ -55,7 +55,7 @@
         <div class="typeFilter" id="fTypes">
           <button data-type="Saber"><img class="cicon" src="images/classes/saber.png" alt="">Saber</button><button data-type="Archer"><img class="cicon" src="images/classes/archer.png" alt="">Archer</button><button data-type="Lancer"><img class="cicon" src="images/classes/lancer.png" alt="">Lancer</button><button data-type="Rider"><img class="cicon" src="images/classes/rider.png" alt="">Rider</button><button data-type="Caster"><img class="cicon" src="images/classes/caster.png" alt="">Caster</button><button data-type="Assassin"><img class="cicon" src="images/classes/assassin.png" alt="">Assassin</button><button data-type="Berserker"><img class="cicon" src="images/classes/berserker.png" alt="">Berserker</button><button data-type="Ruler"><img class="cicon" src="images/classes/ruler.png" alt="">Ruler</button><button data-type="Avenger"><img class="cicon" src="images/classes/avenger.png" alt="">Avenger</button><button data-type="Moon Cancer"><img class="cicon" src="images/classes/moon-cancer.png" alt="">Moon Cancer</button><button data-type="Alter Ego"><img class="cicon" src="images/classes/alter-ego.png" alt="">Alter Ego</button>
         </div>
-        <p class="hint muted">Tap a servant to see their kit and add them. Picks 1–3 start on the field; 4–6 wait on the bench.</p>
+        <p class="hint muted">Tap a servant to see their kit and add them. Pick 6, each with a CE: 1–3 start on the field; 4–6 wait on the bench.</p>
       </div>
       <div class="grid" id="fGrid"></div>
       <footer class="bar bottom"><button id="btnReady" class="big">Ready</button></footer>
@@ -163,7 +163,7 @@
       <div class="sheet">
         <h2>How to play</h2>
         <ol>
-          <li><b>Field:</b> each side has 5 lanes. 3 servants start on the field and up to 3 wait on the bench.</li>
+          <li><b>Field:</b> each side has 5 lanes. 3 servants start on the field and 3 wait on the bench.</li>
           <li><b>Your turn:</b> move servants to any lane and pick one action for each: <b>Attack</b>, its <b>Skill</b>, its <b>Noble Phantasm</b> or <b>Chain</b>. Then press <b>Lock in</b>. Movement plays first, then lanes act 1 → 5.</li>
           <li><b>Stats:</b> HP, ATK, DEF (cuts every kind of damage), Crit chance (from FGO star generation and star absorption) and Death Rate (multiplies every instant-death chance against that servant).</li>
           <li><b>Cards:</b> each servant attacks with the card type it has most of in its FGO deck (ties go to its NP card), and its NP uses its NP card. Cards have no bonus on their own; card buffs (Arts up and so on) boost that card's attacks and NPs. Every attack hit charges +3% NP gauge.</li>
@@ -176,7 +176,7 @@
           <li><b>Placing servants:</b> tap a servant, then tap another to swap their lanes. Or drag: drop on an empty lane to move there, or drop on a servant to join its chain.</li>
           <li><b>Swap</b> a field servant with a bench servant (5-turn cooldown). Defeated servants are replaced from the bench automatically.</li>
           <li><b>Statuses:</b> Stun — can't act. Charm — can't act or move. Skill Seal / NP Seal — that action is blocked. Burn 5%, Poison 8%, Curse (stated %) of max HP each turn. Bleed — 5% each time it attacks. Evade dodges attacks and skills but not NPs; Invincible dodges everything. Guts survives one KO.</li>
-          <li><b>Team cost:</b> each servant costs what it does in FGO (5★ 16, 4★ 12, 3★ 7, 2★ 4, 1★ 3, Angra Mainyu 4), and each CE costs what it does in FGO (5★ 12, 4★ 9, 3★ 5, 2★ 3, 1★ 1; Bond CEs 9). Your team of up to 6 servants plus their CEs must total 115 or less.</li>
+          <li><b>Team cost:</b> each servant costs what it does in FGO (5★ 16, 4★ 12, 3★ 7, 2★ 4, 1★ 3, Angra Mainyu 4), and each CE costs what it does in FGO (5★ 12, 4★ 9, 3★ 5, 2★ 3, 1★ 1; Bond CEs 9). A team is exactly 6 servants, each with a CE, and the servants plus their CEs must total 115 or less.</li>
           <li><b>CEs:</b> each servant can equip one CE: a regular CE (each one once per team) or its own <b>Bond CE</b>, which only works on that servant. CEs are passive and trigger on their own. Enemy CEs stay hidden until they activate. CEs count toward team cost.</li>
         </ol>
         <button class="big" id="btnHowClose">Got it</button>

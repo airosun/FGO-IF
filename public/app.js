@@ -180,8 +180,9 @@ function renderBuilder() {
   $('#fGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => { focusF = c.dataset.f; openDexEntry('f', c.dataset.f, { pick: true }); });
   const ready = me && me.ready;
   const over = cost > cap;
-  $('#btnReady').textContent = ready ? 'Waiting for opponent…' : team.length < 3 ? `Pick ${3 - team.length} more` : over ? `Over cost by ${cost - cap}` : 'Ready';
-  $('#btnReady').disabled = ready || team.length < 3 || over;
+  const noCE = team.filter((t) => !t.aid).length;
+  $('#btnReady').textContent = ready ? 'Waiting for opponent…' : team.length < 6 ? `Pick ${6 - team.length} more` : noCE ? `${noCE} servant${noCE > 1 ? 's need' : ' needs'} a CE` : over ? `Over cost by ${cost - cap}` : 'Ready';
+  $('#btnReady').disabled = ready || team.length < 6 || noCE > 0 || over;
   $('#btnClear').disabled = ready || !team.length;
 }
 const bfilter = { q: '', type: '' };
@@ -204,20 +205,28 @@ $('#btnClear').onclick = () => {
   team = []; focusF = null; saveTeam(); renderBuilder(); toast('Team cleared', true);
 };
 $('#btnRandom').onclick = () => {
-  const cap = DATA.teamCost || 999, fs = [];
+  // 6 servants, each with a CE, under the team cost (same rules as the server's randomTeam)
+  const cap = DATA.teamCost || 999, A = DATA.assists;
+  const regular = Object.values(A).filter((a) => !a.servant).map((a) => a.id).sort(() => Math.random() - .5);
+  const cheap = regular.map((id) => A[id].fgoCost).sort((a, b) => a - b);
+  const floor = (k) => cheap.slice(0, k).reduce((x, y) => x + y, 0);
+  const fs = [];
   let c = 0;
   for (const f of Object.keys(DATA.fighters).sort(() => Math.random() - .5)) {
     if (fs.length >= 6) break;
-    if (c + DATA.fighters[f].cost + (5 - fs.length) * 3 <= cap) { fs.push(f); c += DATA.fighters[f].cost; }
+    if (c + DATA.fighters[f].cost + (5 - fs.length) * 3 + floor(6) <= cap) { fs.push(f); c += DATA.fighters[f].cost; }
   }
-  const regular = Object.values(DATA.assists).filter((a) => !a.servant).map((a) => a.id).sort(() => Math.random() - .5);
-  team = fs.map((fid) => {
-    const want = Math.random() < 0.4 ? DATA.fighters[fid].bond : regular.find((id) => c + DATA.assists[id].fgoCost <= cap);
-    if (!want || c + DATA.assists[want].fgoCost > cap) return { fid, aid: null };
-    if (!DATA.assists[want].bond) regular.splice(regular.indexOf(want), 1);
-    c += DATA.assists[want].fgoCost;
-    return { fid, aid: want };
-  }); saveTeam(); renderBuilder();
+  const used = new Set();
+  const floorLeft = (k, skip) => regular.filter((id) => !used.has(id) && id !== skip).map((id) => A[id].fgoCost).sort((x, y) => x - y).slice(0, k).reduce((x, y) => x + y, 0);
+  team = fs.map((fid, i) => {
+    const later = fs.length - i - 1;
+    const bond = DATA.fighters[fid].bond;
+    const opts = [bond, ...regular.filter((id) => !used.has(id))].filter((id) => c + A[id].fgoCost + floorLeft(later, id) <= cap);
+    const aid = Math.random() < 0.35 && opts.includes(bond) ? bond : opts.find((id) => !A[id].bond) || opts.reduce((a, b) => (A[b].fgoCost < A[a].fgoCost ? b : a), opts[0]);
+    used.add(aid); c += A[aid].fgoCost;
+    return { fid, aid };
+  });
+  saveTeam(); renderBuilder();
 };
 $('#btnReady').onclick = () => socket.emit('team', { team, placement: [0, 2, 4] });
 
