@@ -1,0 +1,38 @@
+# FGO IF
+
+A Toaru IF (A Certain Magical Index: Imaginary Fest)-style lane battler with Fate/Grand Order servants, built on the SSBU IF engine.
+
+- 5 lanes per side, 3 servants on the field + up to 3 on the bench
+- Plan your turn (moves, bench swap, one action per servant: Attack / Skill / Noble Phantasm / Chain), then Lock in
+- Playback shows all movement first, then each lane 1 → 5 acts one at a time
+- Card types: each servant attacks with the card it has most of in its FGO deck (ties go to its NP card).
+  Buster, Arts and Quick each have their own attack stat (from FGO ATK, deck count and hit count); one DEF stat covers all damage
+- One shared team NP gauge (max 300%). An NP costs 100% (Overcharge: 200% / 300%), and that servant can't fire another on its next turn
+- One signature skill per servant (Attack skills are the attack; Support skills replace it)
+- FGO class affinity (×1.5 / ×0.75, Berserkers deal and take ×2)
+- Chains: a partner stacks on a leader's lane and attacks with the leader's card type, using its own stat for that card
+- Bond CEs: one CE per servant; a Bond CE only works on its own servant
+- PvP rooms (4-letter code) and PvE vs CPU (3 waves; CPU servants fire their NP when their gauge fills)
+
+Design data lives in the "FGO-IF Servant Kits" Sheet and is mirrored in `src/servants.js` (stats, kits, Bond CEs).
+Decks and hit counts are the real JP values from Atlas Academy.
+
+## Run
+
+```
+npm install
+npm start        # http://localhost:3000
+npm run sim      # CPU-vs-CPU balance sim (win %, damage, stuns landed)
+node test/kits.test.js
+```
+
+Deploys to Render with `render.yaml` (free web service).
+
+## Images
+- Servant cards: `public/images/cards/` (from FGO-Brawl)
+- Bond CEs: `public/images/ces/<bond CE id>.png|webp`
+- Class icons: `public/images/classes/`
+
+## Sprite Studio key
+Saving in the Studio needs the `STUDIO_KEY` environment variable (set it in Render → Environment). Without it the Studio is view-only.
+With `DATABASE_URL` (a Neon Postgres URL) set, Studio edits survive restarts.

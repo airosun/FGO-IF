@@ -1,0 +1,12 @@
+{
+  "name": "fgo-if",
+  "version": "0.1.0",
+  "description": "Toaru IF-style lane battler with Fate/Grand Order servants",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sim": "node tools/sim.js 500"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" }
+}

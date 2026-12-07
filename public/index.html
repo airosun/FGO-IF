@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FGO IF</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- HOME -->
+    <section id="home" class="screen active">
+      <div class="logo"><span class="l1">FGO</span><span class="l2">IF</span></div>
+      <p class="tag">5 lanes · 3 servants · aim your arrows</p>
+      <div class="homeCard">
+        <label class="field">Your name<input id="name" maxlength="16" placeholder="Player"></label>
+      </div>
+      <div class="homeCard">
+        <div class="hlbl">Play a friend</div>
+        <button id="btnCreate" class="big">Create PvP room</button>
+        <div class="row"><input id="joinCode" maxlength="4" placeholder="CODE"><button id="btnJoin">Join</button></div>
+      </div>
+      <div class="homeCard">
+        <div class="hlbl">Play solo · 3 waves</div>
+        <div class="row pve">
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+          <button id="btnPve" class="big alt">Play vs CPU</button>
+        </div>
+      </div>
+      <div class="homeLinks">
+        <button id="btnDex"><span class="ico">📖</span>Dex</button>
+        <button class="btnTypes"><span class="ico">◈</span>Classes</button>
+        <button id="btnHow"><span class="ico">?</span>Rules</button>
+        <button id="btnStudio"><span class="ico">✎</span>Studio</button>
+      </div>
+    </section>
+
+    <!-- BUILDER -->
+    <section id="builder" class="screen">
+      <header class="bar">
+        <button class="ghost small" id="btnLeave">✕</button>
+        <div class="title">Build your team <span id="roomInfo"></span></div>
+        <button class="ghost small" id="btnDex2">Dex</button>
+        <button class="ghost small btnTypes">Classes</button>
+        <button class="small" id="btnRandom">Random</button>
+      </header>
+      <div class="lobbyRow"><div id="lobby" class="lobby"></div><button class="ghost small" id="btnClear">Clear team</button></div>
+      <div class="team" id="team"></div>
+      <div class="filterBar">
+        <div class="searchRow"><input id="fSearch" class="dexSearch" placeholder="Search servants or class"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
+        <div class="typeFilter" id="fTypes">
+          <button data-type="Saber"><i class="tdot t-Saber"></i>Saber</button><button data-type="Archer"><i class="tdot t-Archer"></i>Archer</button><button data-type="Lancer"><i class="tdot t-Lancer"></i>Lancer</button><button data-type="Rider"><i class="tdot t-Rider"></i>Rider</button><button data-type="Caster"><i class="tdot t-Caster"></i>Caster</button><button data-type="Assassin"><i class="tdot t-Assassin"></i>Assassin</button><button data-type="Berserker"><i class="tdot t-Berserker"></i>Berserker</button><button data-type="Ruler"><i class="tdot t-Ruler"></i>Ruler</button><button data-type="Avenger"><i class="tdot t-Avenger"></i>Avenger</button><button data-type="Moon Cancer"><i class="tdot t-MoonCancer"></i>Moon Cancer</button><button data-type="Alter Ego"><i class="tdot t-AlterEgo"></i>Alter Ego</button>
+        </div>
+        <p class="hint muted">Tap a servant to see their kit and add them. Picks 1–3 start on the field; 4–6 wait on the bench.</p>
+      </div>
+      <div class="grid" id="fGrid"></div>
+      <footer class="bar bottom"><button id="btnReady" class="big">Ready</button></footer>
+    </section>
+
+    <!-- DEX -->
+    <section id="dex" class="screen">
+      <header class="bar">
+        <button class="ghost small" id="btnDexBack">←</button>
+        <div class="title">Dex <span class="muted" id="dexCount"></span></div>
+        <button class="ghost small btnTypes">Classes</button>
+      </header>
+      <div class="filterBar">
+      <div class="seg" id="dexTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">Bond CEs</button></div>
+      <div class="searchRow"><input id="dexSearch" class="dexSearch" placeholder="Search name or class"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
+      <div class="typeFilter" id="dexTypes">
+        <button data-type="Saber"><i class="tdot t-Saber"></i>Saber</button><button data-type="Archer"><i class="tdot t-Archer"></i>Archer</button><button data-type="Lancer"><i class="tdot t-Lancer"></i>Lancer</button><button data-type="Rider"><i class="tdot t-Rider"></i>Rider</button><button data-type="Caster"><i class="tdot t-Caster"></i>Caster</button><button data-type="Assassin"><i class="tdot t-Assassin"></i>Assassin</button><button data-type="Berserker"><i class="tdot t-Berserker"></i>Berserker</button><button data-type="Ruler"><i class="tdot t-Ruler"></i>Ruler</button><button data-type="Avenger"><i class="tdot t-Avenger"></i>Avenger</button><button data-type="Moon Cancer"><i class="tdot t-MoonCancer"></i>Moon Cancer</button><button data-type="Alter Ego"><i class="tdot t-AlterEgo"></i>Alter Ego</button>
+      </div>
+      </div>
+      <div class="grid" id="dexGrid"></div>
+    </section>
+
+    <!-- SPIRIT PICKER -->
+    <section id="spiritPick" class="screen">
+      <header class="bar">
+        <button class="ghost small" id="btnSpBack">←</button>
+        <div class="title">Choose a CE</div>
+        <button class="ghost small btnTypes">Classes</button>
+      </header>
+      <div class="spFor" id="spFor"></div>
+      <div class="filterBar">
+        <div class="searchRow"><input id="spSearch" class="dexSearch" placeholder="Search CEs"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
+        <div class="typeFilter" id="spMatch"><button data-m="series">★ Same series</button><button data-m="type">◆ Same type</button><select id="spSeries"></select></div>
+        <div class="typeFilter" id="spTypes"><button data-type="Saber"><i class="tdot t-Saber"></i>Saber</button><button data-type="Archer"><i class="tdot t-Archer"></i>Archer</button><button data-type="Lancer"><i class="tdot t-Lancer"></i>Lancer</button><button data-type="Rider"><i class="tdot t-Rider"></i>Rider</button><button data-type="Caster"><i class="tdot t-Caster"></i>Caster</button><button data-type="Assassin"><i class="tdot t-Assassin"></i>Assassin</button><button data-type="Berserker"><i class="tdot t-Berserker"></i>Berserker</button><button data-type="Ruler"><i class="tdot t-Ruler"></i>Ruler</button><button data-type="Avenger"><i class="tdot t-Avenger"></i>Avenger</button><button data-type="Moon Cancer"><i class="tdot t-MoonCancer"></i>Moon Cancer</button><button data-type="Alter Ego"><i class="tdot t-AlterEgo"></i>Alter Ego</button></div>
+      </div>
+      <div class="grid" id="spGrid"></div>
+    </section>
+
+    <!-- STUDIO -->
+    <section id="studio" class="screen">
+      <header class="bar">
+        <button class="ghost small" id="btnStudioBack">←</button>
+        <div class="title">Sprite Studio</div>
+        <button class="ghost small btnTypes">Classes</button>
+      </header>
+      <div class="studioWrap">
+        <div class="studioEd" id="stEditor"><p class="muted">Pick an image below to adjust how it's framed.</p></div>
+        <div class="studioList">
+          <div class="filterBar">
+            <div class="seg" id="stTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">Bond CEs</button></div>
+            <div class="searchRow"><input id="stSearch" class="dexSearch" placeholder="Search"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
+            <label class="chk"><input type="checkbox" id="stEdited"> Edited only</label>
+          </div>
+          <div class="grid" id="stGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATTLE -->
+    <section id="battle" class="screen">
+      <header class="bar">
+        <button class="ghost small" id="btnQuit">✕</button>
+        <div class="title" id="turnInfo"></div>
+        <button class="ghost small" id="btnFoes">Foes</button>
+        <button class="ghost small btnTypes">Classes</button>
+        <button class="ghost small" id="btnResults" hidden>Results</button>
+        <button class="ghost small" id="btnSpeed">1x</button>
+      </header>
+      <div class="bMain">
+      <div class="sideHead enemy"><span id="enemyName"></span><div class="tmeter" id="enemyMeter"></div></div>
+      <div class="bench enemy" id="enemyBench"></div>
+      <div class="field" id="field">
+        <div class="lane enemy" id="enemyRow"></div>
+        <div class="lanenums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        <div class="lane me" id="myRow"></div>
+        <div class="caption" id="caption"></div>
+      </div>
+      <div class="bench me" id="myBench"></div>
+      <div class="sideHead me"><span id="myName"></span><div class="tmeter" id="myMeter"></div></div>
+      </div>
+      <div class="bSide">
+      <div class="panel" id="panel"></div>
+      <div class="logbox"><div class="loghead">Action log</div><div id="logList"></div></div>
+      </div>
+      <footer class="bar bottom"><button class="ghost small" id="btnReset">Reset</button><button id="btnEnd" class="big">Lock in</button></footer>
+      <div class="fsOverlay" id="fsOverlay"></div>
+      <div class="overlay" id="result"></div>
+    </section>
+
+    <div class="overlay" id="foes"><div class="sheet foeSheet"></div></div>
+    <div class="overlay" id="dexSheet"><div class="sheet dexEntry"></div></div>
+    <div class="overlay" id="types">
+      <div class="sheet typesheet">
+        <h2>Class affinity</h2>
+        <p class="muted" style="margin:0 0 8px">Row attacks column. <b class="aff up">×1.5</b> advantage · <b class="aff up2">×2</b> Berserker · <b class="aff dn">×0.75</b> resisted.</p>
+        <div id="affTable" class="affWrap"></div>
+        <ul class="typelist">
+          <li>Every class deals ×2 to Berserkers, and Berserkers deal ×2 to everyone.</li>
+          <li>Chiron's Bond CE ignores resisted matchups. Nursery Rhyme's Bond CE copies the class of the enemy across her.</li>
+          <li>A chain partner attacks with its leader's card type (using its own stat for that card), but keeps its own class.</li>
+        </ul>
+        <button class="big" id="btnTypesClose">Close</button>
+      </div>
+    </div>
+    <div class="overlay" id="how">
+      <div class="sheet">
+        <h2>How to play</h2>
+        <ol>
+          <li><b>Field:</b> each side has 5 lanes. 3 servants start on the field and up to 3 wait on the bench.</li>
+          <li><b>Your turn:</b> move servants to any lane and pick one action for each: <b>Attack</b>, its <b>Skill</b>, its <b>Noble Phantasm</b> or <b>Chain</b>. Then press <b>Lock in</b>. Movement plays first, then lanes act 1 → 5.</li>
+          <li><b>Cards:</b> each servant attacks with the card type it has most of in its FGO deck (ties go to its NP card). Buster hits hardest, each Arts hit charges +4% NP gauge (other hits +2%), and Quick hits crit more (5% + 3% per hit, up to 25%). Its NP uses its NP card's stat. One DEF stat cuts every kind of damage.</li>
+          <li><b>Skills:</b> one signature skill each, on a cooldown. Attack skills are that servant's attack for the turn. Support skills replace the attack.</li>
+          <li><b>Arrows:</b> every card shows ↖ ↑ ↗. Lit boxes are the directions it will hit this turn (↑ the enemy across, ↖ ↗ one lane over). Skills and NPs can change them.</li>
+          <li><b>Break:</b> every servant has a weak side (the glowing edge). Hits on it lower the break pips; at 0 the servant is staggered for a turn and takes 30% more damage. A ↗ arrow lands on the target's left side, ↖ on its right side.</li>
+          <li><b>Class affinity:</b> FGO's chart. Advantage ×1.5, resisted ×0.75, and Berserkers deal and take ×2.</li>
+          <li><b>NP gauge</b> is shared by your whole team (max 300%). Attacks, being hit, KOs and breaks fill it. An NP costs 100%, and that servant can't fire another on its next turn. <b>Overcharge:</b> spend 200% or 300% on one NP to make its extra effect ×1.5 or ×2 (damage-only NPs deal +25% or +50%).</li>
+          <li><b>Chain:</b> a partner joins another servant's lane and sits on top of its card. A leader with 1 arrow can take 2 partners, 2 arrows can take 1. A stunned, charmed or staggered servant can't lead a chain. While chained the leader can only normal attack, and partners attack right after it, along its arrows and with its card type (a Quick servant chaining with a Buster leader hits with its own Buster stat), every turn until you press <b>Break chain</b> and pick an empty lane. Enemy hits on that lane hit everyone in it. Chain attacks deal ×1.1 per servant in the chain, and another ×1.1 when they all share a class.</li>
+          <li><b>Placing servants:</b> tap a servant, then tap another to swap their lanes. Or drag: drop on an empty lane to move there, or drop on a servant to join its chain.</li>
+          <li><b>Swap</b> a field servant with a bench servant (5-turn cooldown). Defeated servants are replaced from the bench automatically.</li>
+          <li><b>Statuses:</b> Stun — can't act. Charm — can't act or move. Skill Seal / NP Seal — that action is blocked. Burn 5%, Poison 8%, Curse (stated %) of max HP each turn. Bleed — 5% each time it attacks. Evade dodges attacks and skills but not NPs; Invincible dodges everything. Guts survives one KO.</li>
+          <li><b>CEs:</b> each servant can equip one CE. Right now that's its own <b>Bond CE</b>, a passive that only works on that servant. Enemy CEs stay hidden until they activate.</li>
+        </ol>
+        <button class="big" id="btnHowClose">Got it</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="patterns.js"></script>
+  <script src="app.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>
