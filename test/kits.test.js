@@ -33,6 +33,6 @@ console.log(`kits ok (${n}/${ids.length} fired skill + NP)`);
   const r = lock(st, 0, { ops: [{ type: 'join', uid: U('jack-the-ripper').uid, base: U('heracles').uid }], actions: {} });
   assert(r.state, r.error);
   const chainStep = r.state.timeline.find((s) => s.kind === 'combo');
-  assert(chainStep && chainStep.logs.some((l) => l.includes('with Buster')), 'chain uses leader card');
+  assert(chainStep && chainStep.logs.some((l) => l.includes('as a Berserker')), 'chain uses leader class');
   console.log('chain ok');
 }

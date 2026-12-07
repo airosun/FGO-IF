@@ -34,7 +34,7 @@ for (const r of ROWS) {
     id: r.id, name: r.name, type: r.cls, series: r.cls, rarity: r.rarity, cost: COST_BY_RARITY[r.rarity], no: r.no, noLabel: String(r.no),
     art: r.art.replace(/\.[^.]+$/, ''), img: r.art,
     dmg: r.dmg, npCard: r.np, deck: r.deck, hits: r.hits, npHits: r.npHits,
-    arrows: r.arrows.split(' '), hp: r.hp, buster: r.buster, arts: r.arts, quick: r.quick, def: r.df,
+    arrows: r.arrows.split(' '), hp: r.hp, atk: r.atk, def: r.df, crit: r.crit, deathRate: r.deathRate, starGen: r.starGen, starAbsorb: r.starAbsorb,
     weak: r.weak, break: r.brk, traits: r.traits,
     skill: { name: sName, cd: sCd, startCd: sStart, text: sText, choices: null, kind: sKind, shape: sShape || null },
     final: { name: npName, text: npText, shape: npShape },
@@ -45,7 +45,7 @@ for (const r of ROWS) {
   assists[b.id] = {
     id: b.id, art: b.id, img: b.img, name: b.name, servant: r.id, servantName: r.name,
     series: r.name, type: r.cls, effect: r.id, trigger: 'Passive', effectText: b.text, skillName: b.skillName, bonus: '', no: r.no,
-    hp: 0, buster: 0, arts: 0, quick: 0, def: 0,
+    hp: 0, atk: 0, def: 0, crit: 0, deathRate: 0,
   };
 }
 

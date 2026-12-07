@@ -36,8 +36,13 @@ const STATUS_SHORT = { burn: 'Burn', poison: 'Psn', bleed: 'Bleed', curse: 'Curs
 const wait = (ms) => new Promise((r) => setTimeout(r, ms * speed));
 
 const tk = (c) => String(c || '').replace(/\s+/g, '');
-const CARD_CLS = { Buster: 'cB', Arts: 'cA', Quick: 'cQ' };
-const cardChip = (c) => `<span class="chip card ${CARD_CLS[c] || ''}">${esc(c)}</span>`;
+// class icon (images/classes/<class>.png); the three Beasts share one icon
+const ci = (c) => `<img class="cicon" src="images/classes/${String(c || '').toLowerCase().replace(/^beast.*/, 'beast').replace(/\s+/g, '-')}.png" alt="${esc(c)}" title="${esc(c)}">`;
+// rarity stars: 5/4 gold, 3 silver, 2/1 bronze, 0 black
+const starsHTML = (r) => `<span class="stars ${r >= 4 ? 'gold' : r === 3 ? 'silver' : r >= 1 ? 'bronze' : 'black'}">${r ? '★'.repeat(r) : '★'}</span>`;
+const CARD_CLS = { Buster: 'ctB', Arts: 'ctA', Quick: 'ctQ' };
+const cardChip = (c, label) => `<span class="chip cardc ${CARD_CLS[c] || ''}">${label ? esc(label) + ': ' : ''}${esc(c)}</span>`;
+const cardWord = (c) => `<b class="cw ${CARD_CLS[c] || ''}">${esc(c)}</b>`;
 function initials(n) { return n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2); }
 // sprite focus (set in the Studio): zoom toward a point of the image
 let FOCUS = {};
@@ -55,7 +60,7 @@ let IMG_BY_ART = {};
 const imgSrc = (f) => `images/${f.img || IMG_BY_ART[f.art] || f.art + '.png'}`;
 function portrait(f) { return `<div class="portrait ${f.boss ? 'bossP' : ''}"><img src="${imgSrc(f)}" style="${focusStyle(f.art)}" alt="" onerror="this.remove()"></div>`; }
 function spiritImg(a) { return `<img src="images/ces/${a.img}" style="${focusStyle('spirit:' + a.id)}" alt="" onerror="this.remove()">`; }
-function spiritIcon(a) { return `<span class="sicon t-${tk(a.type)}">${spiritImg(a)}</span>`; }
+function spiritIcon(a) { return `<span class="sicon">${spiritImg(a)}</span>`; }
 const skinOf = (fid, sid) => (sid && (DATA.fighters[fid].skins || []).find((x) => x.id === sid)) || null;
 // fighter data for a unit/team entry, with its form and costume applied
 function FD(u) {
@@ -114,7 +119,7 @@ function renderAffinity() {
   const fmt = (v) => String(v).replace(/^0\./, '.');
   const cell = (a, d) => { const v = (A[a] || {})[d]; return v == null || v === 1 ? '<td></td>' : `<td class="aff ${v >= 2 ? 'up2' : v > 1 ? 'up' : 'dn'}">${fmt(v)}</td>`; };
   const cls = (c) => (inGame.has(c) ? '' : 'class="offRoster"');
-  $('#affTable').innerHTML = `<table class="affT"><thead><tr><th></th><th title="Base damage">Base</th>${C.map((c) => `<th title="${c}" ${cls(c)}><i class="tdot t-${tk(c)}"></i>${ab(c)}</th>`).join('')}</tr></thead><tbody>${C.map((a) => `<tr ${cls(a)}><th title="${a}"><i class="tdot t-${tk(a)}"></i>${a}</th><td class="base ${B[a] > 1 ? 'up' : B[a] < 1 ? 'dn' : ''}">×${B[a] ?? 1}</td>${C.map((d) => cell(a, d)).join('')}</tr>`).join('')}</tbody></table>`;
+  $('#affTable').innerHTML = `<table class="affT"><thead><tr><th></th><th title="Base damage">Base</th>${C.map((c) => `<th title="${c}" ${cls(c)}>${ci(c)}${ab(c)}</th>`).join('')}</tr></thead><tbody>${C.map((a) => `<tr ${cls(a)}><th title="${a}">${ci(a)}${a}</th><td class="base ${B[a] > 1 ? 'up' : B[a] < 1 ? 'dn' : ''}">×${B[a] ?? 1}</td>${C.map((d) => cell(a, d)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 document.querySelectorAll('.btnTypes').forEach((b) => b.onclick = () => { renderAffinity(); $('#types').classList.add('open'); });
 $('#types').onclick = (e) => { if (e.target.id === 'types') $('#types').classList.remove('open'); };
@@ -155,7 +160,7 @@ function renderBuilder() {
     const f = FD(t);
     const a = t.aid && DATA.assists[t.aid];
     html += `<div class="tslot filled"><button class="x" data-rm="${i}">✕</button><span class="lbl">${lbl}</span>
-      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}</small></span></span>
+      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span>${ci(f.type)}${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}</small></span></span>
       ${DATA.fighters[t.fid].forms ? `<select data-form="${i}" class="formSel">${DATA.fighters[t.fid].formOrder.map((fn) => `<option value="${fn}" ${fn === (t.form || DATA.fighters[t.fid].startForm) ? 'selected' : ''}>Start: ${esc(fn)}</option>`).join('')}</select>` : ''}
       ${(DATA.fighters[t.fid].skins || []).length ? `<select data-skin="${i}" class="formSel">${costumesOf(DATA.fighters[t.fid]).map((c) => `<option value="${c.id || ''}" ${(c.id || null) === (t.skin || null) ? 'selected' : ''}>Costume: ${esc(c.name)}</option>`).join('')}</select>` : ''}
       ${(() => { const b = DATA.assists[DATA.fighters[t.fid].bond]; return `<button class="spBtn ${a ? 'has' : ''}" data-sp="${i}">${spiritIcon(b)}<span><b>${esc(b.name)}</b><small>${a ? 'Bond CE equipped · tap to remove' : 'Tap to equip Bond CE'}</small></span></button>`; })()}</div>`;
@@ -171,7 +176,7 @@ function renderBuilder() {
   document.querySelectorAll('#fTypes button').forEach((b) => b.classList.toggle('on', b.dataset.type === bfilter.type));
   const bq = bfilter.q.toLowerCase();
   const bmatch = (f) => (!bfilter.type || f.type === bfilter.type || (f.forms && Object.values(f.forms).some((fm) => fm.type === bfilter.type))) && (!bq || f.name.toLowerCase().includes(bq) || f.series.toLowerCase().includes(bq));
-  $('#fGrid').innerHTML = Object.values(DATA.fighters).filter(bmatch).sort(bySort).map((f) => `<div class="gcell ${team.some((t) => t.fid === f.id) ? 'picked' : ''} ${focusF === f.id ? 'focus' : ''}" data-f="${f.id}">${portrait(f)}${noTag(f)}<div class="nm"><i class="tdot t-${tk(f.type)}"></i> ${esc(f.name)}</div><span class="costTag ${!team.some((t) => t.fid === f.id) && teamCost() + f.cost > (DATA.teamCost || 999) ? 'over' : ''}">${f.cost}</span></div>`).join('');
+  $('#fGrid').innerHTML = Object.values(DATA.fighters).filter(bmatch).sort(bySort).map((f) => `<div class="gcell ${team.some((t) => t.fid === f.id) ? 'picked' : ''} ${focusF === f.id ? 'focus' : ''}" data-f="${f.id}">${portrait(f)}${noTag(f)}<div class="gstars">${starsHTML(f.rarity)}</div><div class="nm">${ci(f.type)} ${esc(f.name)}</div><span class="costTag ${!team.some((t) => t.fid === f.id) && teamCost() + f.cost > (DATA.teamCost || 999) ? 'over' : ''}">${f.cost}</span></div>`).join('');
   $('#fGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => { focusF = c.dataset.f; openDexEntry('f', c.dataset.f, { pick: true }); });
   const ready = me && me.ready;
   const over = cost > cap;
@@ -214,10 +219,10 @@ function arrowsHTML(pat, enemy, changed) {
 }
 function fighterDetail(f) {
   const inTeam = team.some((t) => t.fid === f.id);
-  return `<h3><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)} <span class="muted" style="font-size:12px;font-weight:400">${esc(f.series)}</span></h3>
-  <div class="chips"><span class="chip">${f.type}</span><span class="chip">Cost ${f.cost}</span><span class="chip">Attacks: ${esc(f.dmg)}</span><span class="chip">NP: ${esc(f.npCard)}</span><span class="chip">Weak: ${f.weak} · Break ${f.break}</span></div>
+  return `<h3>${ci(f.type)}${esc(f.name)} <span class="muted" style="font-size:12px;font-weight:400">${esc(f.series)}</span></h3>
+  <div class="chips"><span class="chip">${ci(f.type)} ${f.type}</span>${starsHTML(f.rarity)}<span class="chip">Cost ${f.cost}</span>${cardChip(f.dmg, 'Attacks')}${cardChip(f.npCard, 'NP')}<span class="chip">Weak: ${f.weak} · Break ${f.break}</span></div>
   ${arrowsHTML(pattern(f, {}, { type: 'attack' }), false)}
-  <div class="stats"><div><b>${f.hp * 10}</b><small>HP</small></div><div><b>${f.buster}</b><small>Buster</small></div><div><b>${f.arts}</b><small>Arts</small></div><div><b>${f.quick}</b><small>Quick</small></div><div><b>${f.def}</b><small>DEF</small></div></div>
+  <div class="stats"><div><b>${f.hp * 10}</b><small>HP</small></div><div><b>${f.atk}</b><small>ATK</small></div><div><b>${f.def}</b><small>DEF</small></div><div><b>${f.crit}%</b><small>Crit</small></div><div><b>${f.deathRate}%</b><small>Death</small></div></div>
   <div class="kit"><p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind} · CD ${f.skill.cd} · ready turn ${f.skill.startCd + 1}</span> — ${esc(f.skill.text)}</p>
   <p><b>${esc(f.final.name)}</b> <span class="muted">Noble Phantasm · ${esc(f.npCard)}</span> — ${esc(f.final.text)}</p></div>
   <p class="muted" style="margin:6px 0 0"><a href="#" class="dexLink" data-dexf="${f.id}">Full Dex entry</a> · ${inTeam ? 'Tap again to remove.' : team.length >= 6 ? 'Team is full.' : 'Tap again to add to your team.'}</p>`;
@@ -305,7 +310,7 @@ function cardHTML(u, sideIdx) {
   return `<div class="card ${has(u, 'broken') ? 'broken' : ''} ${u.ko ? 'ko' : ''}" data-uid="${u.uid}">
     <span class="weak ${weakPos}"></span>${cd}${ast}
     ${portrait(f)}
-    <div class="nm"><i class="tdot t-${tk(f.type)}"></i>${esc(f.form || f.name)}</div>
+    <div class="nm">${ci(f.type)}${esc(f.form || f.name)}</div>
     <div class="bar2 hp ${hpCls}"><i style="width:${hpPct}%"></i></div>
     <div class="hpnum"><span>${u.hp}</span><span>${sub}</span></div>
     ${pve ? `<div class="bar2 gauge"><i style="width:${u.gauge / 4 * 100}%"></i></div>` : ''}
@@ -321,7 +326,7 @@ function miniHTML(u, k) {
   const f = FD(u);
   const hpPct = Math.max(0, u.hp / u.maxHp * 100);
   const sts = Object.entries(u.statuses || {}).filter(([, n]) => n > 0).map(([s]) => STATUS_SHORT[s] || s).slice(0, 2).join(' ');
-  return `<div class="mcard pos${k} ${u.ko ? 'ko' : ''} ${u.uid === sel ? 'selected' : ''}" data-uid="${u.uid}">${portrait(f)}<div class="mnm"><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)}</div><div class="bar2 hp ${hpPct < 25 ? 'low' : hpPct < 55 ? 'mid' : ''}"><i style="width:${hpPct}%"></i></div>${sts ? `<div class="msts">${esc(sts)}</div>` : ''}</div>`;
+  return `<div class="mcard pos${k} ${u.ko ? 'ko' : ''} ${u.uid === sel ? 'selected' : ''}" data-uid="${u.uid}">${portrait(f)}<div class="mnm">${ci(f.type)}${esc(f.name)}</div><div class="bar2 hp ${hpPct < 25 ? 'low' : hpPct < 55 ? 'mid' : ''}"><i style="width:${hpPct}%"></i></div>${sts ? `<div class="msts">${esc(sts)}</div>` : ''}</div>`;
 }
 
 function render() {
@@ -418,12 +423,12 @@ function renderPanel() {
   const onField = colIn(u.side, u.uid) >= 0;
   const stTxt = Object.entries(u.statuses || {}).filter(([, n]) => n > 0).map(([s, n]) => `${DATA.statuses[s] ? DATA.statuses[s].name : s} (${n})`).join(', ');
   const npc = u.npMode || f.npCard;
-  let html = `<h3><i class="tdot t-${tk(u.cls || f.type)}"></i>${esc(f.name)} <span class="muted" style="font-size:12px;font-weight:400">${u.cls ? `${esc(u.cls)} (Morph)` : f.type} · attacks ${f.dmg} · NP ${npc} · weak ${f.weak}</span></h3>`;
+  let html = `<h3>${ci(u.cls || f.type)}${esc(f.name)} <span class="muted" style="font-size:12px;font-weight:400">${u.cls ? `${esc(u.cls)} (Morph)` : f.type} · attacks ${cardWord(f.dmg)} · NP ${cardWord(npc)} · weak ${f.weak}</span></h3>`;
   const leadUid = u.side === you ? leaderOfUid(you, u.uid) : null;
   if (u.side === you && canPlan() && leadUid && !u.ko) {
     const lf = FD(me.units[leadUid]);
     html += `<div class="row2" style="grid-template-columns:1fr"><button data-a="disband" class="${mode === 'disband' ? 'on' : ''}">${mode === 'disband' ? 'Tap an empty lane…' : 'Break chain'}</button></div>
-      <p class="note">In a chain with ${esc(lf.name)}: attacks right after it, along its arrows and with its ${esc(lf.dmg)} card (using ${esc(f.name)}'s ${esc(lf.dmg)} stat), every turn until the chain is broken. Enemy hits on that lane hit both.</p>`;
+      <p class="note">In a chain with ${esc(lf.name)}: attacks right after it, along its arrows, with its own ${esc(f.dmg)} card but ${esc(lf.name)}'s class affinity (${esc(lf.type)}), every turn until the chain is broken. Enemy hits on that lane hit both.</p>`;
   } else if (u.side === you && canPlan() && onField && !u.ko) {
     const act = actionOf(u.uid);
     const leading = (plan.stacks[u.uid] || []).length;
@@ -445,7 +450,7 @@ function renderPanel() {
     if (note) html += `<p class="note">${note}</p>`;
   }
   html += `<p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind} · CD ${f.skill.cd}${u.cd ? ` · ready in ${u.cd}` : ' · ready'}</span> — ${esc(f.skill.text)}</p>`;
-  html += `<p><b>${esc(f.final.name)}</b> <span class="muted">${esc(npc)} NP · ${u.fsCd ? 'cooling down' : '100% gauge'}</span> — ${esc(f.final.text)}</p>`;
+  html += `<p><b>${esc(f.final.name)}</b> <span class="muted">${cardWord(npc)} NP · ${u.fsCd ? 'cooling down' : '100% gauge'}</span> — ${esc(f.final.text)}</p>`;
   if (a) html += `<p>${spiritIcon(a)} <b>${esc(a.name)}</b> <span class="muted">Bond CE · passive</span> — ${esc(a.effectText)}</p>`;
   if ((u.buffs || []).length) html += `<p class="muted">On it: ${esc(u.buffs.join(', '))}</p>`;
   html += `<p class="muted">HP ${u.hp}/${u.maxHp} · Break ${u.breakCount}/${f.break}${stTxt ? ' · ' + esc(stTxt) : ''}</p>`;
@@ -798,7 +803,7 @@ function renderResult() {
 
 // ---------- Dex ----------
 const dex = { tab: 'f', q: '', type: '', back: 'home' };
-const STAT_KEYS = [['hp', 'HP'], ['buster', 'Buster'], ['arts', 'Arts'], ['quick', 'Quick'], ['def', 'DEF']];
+const STAT_KEYS = [['hp', 'HP'], ['atk', 'ATK'], ['def', 'DEF'], ['crit', 'Crit'], ['deathRate', 'Death']];
 const LANE_OF = { L: 1, F: 2, R: 3 };
 function rangeHTML(label, pat, note) {
   const hit = new Set(pat.none ? [] : pat.all ? [0, 1, 2, 3, 4] : pat.arrows.map((a) => LANE_OF[a]));
@@ -812,7 +817,7 @@ function rangeHTML(label, pat, note) {
 function statBars(o, max, fmt) {
   return `<div class="sbars">${STAT_KEYS.map(([k, l]) => `<div class="sbar"><span class="sl">${l}</span><span class="st"><i style="width:${Math.min(100, (o[k] / max[k]) * 100)}%"></i></span><b>${fmt ? fmt(k, o[k]) : o[k]}</b></div>`).join('')}</div>`;
 }
-const FMAX = { hp: 140, buster: 155, arts: 155, quick: 155, def: 100 };
+const FMAX = { hp: 140, atk: 125, def: 100, crit: 20, deathRate: 65 };
 const SMAX = { hp: 15, patk: 15, pdef: 15, satk: 15, sdef: 15 };
 function openDex(tab, id) {
   const cur = document.querySelector('.screen.active');
@@ -830,8 +835,8 @@ function renderDex() {
   const list = (dex.tab === 'f' ? Object.values(DATA.fighters).filter(match) : Object.values(DATA.assists).filter(match)).sort(bySort);
   $('#dexCount').textContent = `${list.length} ${dex.tab === 'f' ? 'servants' : 'Bond CEs'}`;
   $('#dexGrid').innerHTML = list.map((x) => dex.tab === 'f'
-    ? `<div class="gcell" data-id="${x.id}">${portrait(x)}${noTag(x)}<div class="nm"><i class="tdot t-${tk(x.type)}"></i> ${esc(x.name)}</div>${(x.skins || []).length ? `<span class="skinct">${x.skins.length + 1}</span>` : ''}</div>`
-    : `<div class="gcell sp" data-id="${x.id}"><div class="portrait spP t-${tk(x.type)}">${spiritImg(x)}</div>${noTag(x)}<div class="nm"><i class="tdot t-${tk(x.type)}"></i> ${esc(x.name)}</div></div>`).join('') || '<p class="muted">Nothing matches.</p>';
+    ? `<div class="gcell" data-id="${x.id}">${portrait(x)}${noTag(x)}<div class="gstars">${starsHTML(x.rarity)}</div><div class="nm">${ci(x.type)} ${esc(x.name)}</div>${(x.skins || []).length ? `<span class="skinct">${x.skins.length + 1}</span>` : ''}</div>`
+    : `<div class="gcell sp" data-id="${x.id}"><div class="portrait spP t-${tk(x.type)}">${spiritImg(x)}</div>${noTag(x)}<div class="nm">${ci(x.type)} ${esc(x.name)}</div></div>`).join('') || '<p class="muted">Nothing matches.</p>';
   $('#dexGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => openDexEntry(dex.tab, c.dataset.id));
 }
 function openDexEntry(tab, id, opt = {}) {
@@ -891,17 +896,17 @@ function fighterDex(f0, opt) {
   const bond = DATA.assists[f0.bond];
   return `<button class="ghost small dexClose">✕</button>
   <div class="dexHead"><div class="dexArt">${portrait({ art: big })}</div>
-    <div><h2>${esc(sk.display || f0.name)}</h2><div class="muted">#${f0.noLabel || f0.no} · ${'★'.repeat(f0.rarity) || '0★'} · ${esc(f0.type)} · Cost ${f0.cost}</div>
-    <div class="chips"><span class="chip t-${tk(f.type)}">${f.type}</span><span class="chip">Attacks: ${esc(f.dmg)}</span><span class="chip">NP: ${esc(f.npCard)}</span><span class="chip">Weak: ${f.weak}</span><span class="chip">Break ${f.break}</span></div></div></div>
+    <div><h2>${esc(sk.display || f0.name)}</h2><div class="muted">#${f0.noLabel || f0.no} · ${starsHTML(f0.rarity)} · ${esc(f0.type)} · Cost ${f0.cost}</div>
+    <div class="chips"><span class="chip">${ci(f.type)} ${f.type}</span>${cardChip(f.dmg, 'Attacks')}${cardChip(f.npCard, 'NP')}<span class="chip">Weak: ${f.weak}</span><span class="chip">Break ${f.break}</span></div></div></div>
   ${skins.length > 1 ? `<div class="dexSec">Costumes</div><div class="skinRow">${skins.map((c) => `<button class="skinT ${c === sk ? 'on' : ''}" data-skin="${c.id || ''}" title="${esc(c.name)}">${portrait({ art: c.art })}<small>${esc(c.name)}</small></button>`).join('')}</div>` : ''}
   ${form ? `<div class="dexSec">${f0.id === 'pt' ? 'Pokémon' : 'Blades'}</div><div class="seg">${f0.formOrder.map((fn) => `<button class="${fn === form ? 'on' : ''}" data-form="${fn}">${esc(fn)}</button>`).join('')}</div>` : ''}
-  <div class="dexSec">Stats <span class="muted">· deck ${esc(f.deck)} · hits Q${f.hits.Quick} / A${f.hits.Arts} / B${f.hits.Buster} · NP ${f.npHits} hit${f.npHits > 1 ? 's' : ''}</span></div>
-  ${statBars(f, FMAX, (k, v) => (k === 'hp' ? v * 10 : v))}
+  <div class="dexSec">Stats <span class="muted">· deck ${esc(f.deck)} · star gen ${f.starGen}% · star absorb ${f.starAbsorb} · NP ${f.npHits} hit${f.npHits > 1 ? 's' : ''}</span></div>
+  ${statBars(f, FMAX, (k, v) => (k === 'hp' ? v * 10 : k === 'crit' || k === 'deathRate' ? v + '%' : v))}
   <div class="dexSec">Attack range</div>
   <div class="ranges">${rangeHTML('Normal attack', normal)}${skillRanges}${rangeHTML('Noble Phantasm', pattern(f, unit, { type: 'final' }), f.final.shape === 'none' ? 'Supports allies' : null)}</div>
   <div class="dexSec">Skill</div>
   <p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind} · CD ${f.skill.cd} · ready turn ${f.skill.startCd + 1}</span><br>${esc(f.skill.text)}</p>
-  <div class="dexSec">Noble Phantasm <span class="muted">· ${esc(f.npCard)}</span></div>
+  <div class="dexSec">Noble Phantasm <span class="muted">· ${cardWord(f.npCard)}</span></div>
   <p><b>${esc(fin.name)}</b><br>${esc(fin.text)}</p>
   ${f.traits && f.traits.length ? `<div class="dexSec">Traits</div><div class="chipRow">${f.traits.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
   ${opt.pick ? (() => { const inT = team.some((t) => t.fid === f0.id); const cap = DATA.teamCost || 999; const overC = !inT && teamCost() + f0.cost > cap; return `<div class="pickBar"><button class="big ${inT ? 'danger' : ''}" data-pick ${!inT && (team.length >= 6 || overC) ? 'disabled' : ''}>${inT ? 'Remove from team' : team.length >= 6 ? 'Team is full' : overC ? `Over cost (${teamCost()} + ${f0.cost} > ${cap})` : `Add to team · ${team.length < 3 ? `Starter ${team.length + 1}` : `Bench ${team.length - 2}`} · cost ${teamCost() + f0.cost}/${cap}`}</button></div>`; })() : ''}
@@ -912,11 +917,11 @@ function spiritDex(a, opt = {}) {
   return `<button class="ghost small dexClose">✕</button>
   <div class="dexHead"><div class="dexArt"><div class="portrait spP t-${tk(a.type)}">${spiritImg(a)}</div></div>
     <div><h2>${esc(a.name)}</h2><div class="muted">Bond CE · ${esc(a.servantName)}</div>
-    <div class="chips"><span class="chip t-${tk(a.type)}">${a.type}</span><span class="chip">Passive</span></div></div></div>
+    <div class="chips"><span class="chip">${ci(a.type)} ${a.type}</span><span class="chip">Passive</span></div></div></div>
   <div class="dexSec">Effect</div>
   <p><b>${esc(a.skillName)}</b><br>${esc(a.effectText)}</p>
   <p class="muted">Only works when equipped to ${esc(a.servantName)}. Each servant can equip one CE.</p>
-  <div class="dexSec">Servant</div><div class="chipRow"><button class="chip link" data-gof="${f.id}"><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)}</button></div>`;
+  <div class="dexSec">Servant</div><div class="chipRow"><button class="chip link" data-gof="${f.id}">${ci(f.type)}${esc(f.name)}</button></div>`;
 }
 const DATA_TYPE_BONUS = 1;
 $('#btnDex').onclick = () => openDex('f');
@@ -939,7 +944,7 @@ function renderSpiritPick() {
   if (!DATA || !t) { show('builder'); return; }
   const f = FD(t), f0 = DATA.fighters[t.fid];
   const cur = t.aid && DATA.assists[t.aid];
-  $('#spFor').innerHTML = `${portrait({ art: f.baseArt || f.art })}<div class="spForTxt"><div class="muted">${sp.slot < 3 ? `Starter ${sp.slot + 1}` : `Bench ${sp.slot - 2}`}</div><b>${esc(f0.name)}${f.form ? ` <span class="muted">(${esc(f.form)})</span>` : ''}</b><div class="muted">${esc(f0.series)} · <i class="tdot t-${tk(f.type)}"></i> ${f.type}</div></div>
+  $('#spFor').innerHTML = `${portrait({ art: f.baseArt || f.art })}<div class="spForTxt"><div class="muted">${sp.slot < 3 ? `Starter ${sp.slot + 1}` : `Bench ${sp.slot - 2}`}</div><b>${esc(f0.name)}${f.form ? ` <span class="muted">(${esc(f.form)})</span>` : ''}</b><div class="muted">${esc(f0.series)} · ${ci(f.type)} ${f.type}</div></div>
     ${cur ? `<div class="spCur">${spiritIcon(cur)}<span>${esc(cur.name)}</span><button class="ghost small" id="spNone">Remove</button></div>` : '<div class="spCur muted">No Spirit yet</div>'}`;
   const nb = $('#spNone'); if (nb) nb.onclick = () => { t.aid = null; saveTeam(); renderSpiritPick(); };
   const allSeries = [...new Set(Object.values(DATA.assists).map((a) => a.series))].sort((a, b) => a.localeCompare(b));
@@ -956,7 +961,7 @@ function renderSpiritPick() {
   $('#spGrid').innerHTML = list.map((a) => `<div class="gcell sp ${a.id === t.aid ? 'picked' : ''} ${owner.has(a.id) ? 'taken' : ''}" data-id="${a.id}">
       <div class="portrait spP t-${tk(a.type)}">${spiritImg(a)}</div>${noTag(a)}
       <span class="spBadges">${a.series === f0.series ? '<i title="Same series">★</i>' : ''}${a.type === f.type ? '<i title="Same type">◆</i>' : ''}</span>
-      <div class="nm"><i class="tdot t-${tk(a.type)}"></i> ${esc(a.name)}</div>
+      <div class="nm">${ci(a.type)} ${esc(a.name)}</div>
       ${owner.has(a.id) ? `<div class="onWho">On ${esc(owner.get(a.id))}</div>` : ''}</div>`).join('') || '<p class="muted" style="padding:12px">No Spirits match these filters.</p>';
   $('#spGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => openDexEntry('s', c.dataset.id, { equip: sp.slot }));
 }
@@ -982,7 +987,7 @@ function renderFoes() {
       if (u.boss) {
         const mv = (m) => `<li><b>${esc(m.name)}</b> ${dmgTag(m.dmg)} <span class="muted">${m.kind === 'cols' ? `${m.w} lane${m.w > 1 ? 's' : ''}` : m.kind === 'track' ? `${m.n} target${m.n > 1 ? 's' : ''}` : m.kind === 'all' ? 'every lane' : 'special'}${m.charge ? ' · charged' : ''}</span> — ${esc(m.text)}</li>`;
         return `<div class="foeRow boss">
-          <div class="foeTop">${portrait(f)}<div><b>${esc(f.name)}</b> <span class="muted">Boss${u.phase === 2 ? ' · Phase 2' : ''}</span><div class="muted"><i class="tdot t-${tk(f.type)}"></i> ${f.type} · mostly ${f.dmg === 'Phys' ? 'Physical' : 'Special'} · weak ${f.weak.toLowerCase()} · break ${f.break} · immune to Stun, Sleep, Freeze, Slow</div>
+          <div class="foeTop">${portrait(f)}<div><b>${esc(f.name)}</b> <span class="muted">Boss${u.phase === 2 ? ' · Phase 2' : ''}</span><div class="muted">${ci(f.type)} ${f.type} · mostly ${f.dmg === 'Phys' ? 'Physical' : 'Special'} · weak ${f.weak.toLowerCase()} · break ${f.break} · immune to Stun, Sleep, Freeze, Slow</div>
           <div class="hpline"><span class="hpbar"><i style="width:${Math.max(0, Math.round((u.hp / u.maxHp) * 100))}%"></i></span><small>${u.hp}/${u.maxHp}</small></div></div></div>
           <p class="intentLine">${intentText(u) || ''}</p>
           <div class="dexSec">Moves</div><ul class="bossMoves">${f.p1.map(mv).join('')}</ul>
@@ -994,7 +999,7 @@ function renderFoes() {
       const a = u.aid && DATA.assists[u.aid];
       return `<div class="foeRow ${u.ko ? 'ko' : ''}">
         <div class="foeTop" data-dexf="${u.fid}" data-form="${u.form || ''}" data-skin="${u.skin || ''}">${portrait(f)}
-          <div><b>${esc(f.name)}</b><div class="muted"><i class="tdot t-${tk(f.type)}"></i> ${f.type} · attacks ${f.dmg} · NP ${u.npMode || f.npCard} · ${where}</div>
+          <div><b>${esc(f.name)}</b><div class="muted">${ci(f.type)} ${f.type} · attacks ${cardWord(f.dmg)} · NP ${cardWord(u.npMode || f.npCard)} · ${where}</div>
           <div class="hpline"><span class="hpbar"><i style="width:${Math.max(0, Math.round((u.hp / u.maxHp) * 100))}%"></i></span><small>${u.hp}/${u.maxHp}</small></div></div></div>
         <p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind}${u.cd > 0 ? ` · ready in ${u.cd}` : ' · ready'}</span><br>${esc(f.skill.text)}</p>
         <p><b>${esc(fin.name)}</b> <span class="muted">Noble Phantasm</span><br>${esc(fin.text)}</p>
@@ -1026,7 +1031,7 @@ function bossCardHTML(b) {
   const pips = Array.from({ length: f.break }, (_, i) => `<i class="${i < b.breakCount ? 'on' : ''}"></i>`).join('');
   const sts = Object.entries(b.statuses || {}).filter(([, n]) => n > 0).map(([s]) => `<span>${STATUS_SHORT[s] || s}</span>`);
   return `<div class="card bossCard ${(b.statuses || {}).broken ? 'broken' : ''} ${b.flying ? 'flying' : ''} ${b.phase === 2 ? 'p2' : ''}" data-uid="${b.uid}">
-    <div class="bossTop"><span class="bossName"><i class="tdot t-${tk(f.type)}"></i>${esc(f.name)}</span>${b.phase === 2 ? '<span class="p2tag">PHASE 2</span>' : ''}<span class="weakTag">weak ${f.weak === 'Front' ? 'front' : f.weak === 'Left' ? 'left' : 'right'}</span></div>
+    <div class="bossTop"><span class="bossName">${ci(f.type)}${esc(f.name)}</span>${b.phase === 2 ? '<span class="p2tag">PHASE 2</span>' : ''}<span class="weakTag">weak ${f.weak === 'Front' ? 'front' : f.weak === 'Left' ? 'left' : 'right'}</span></div>
     ${portrait(f)}
     <div class="bar2 hp ${hpPct < 25 ? 'low' : hpPct < 55 ? 'mid' : ''}"><i style="width:${hpPct}%"></i><span class="half"></span></div>
     <div class="hpnum"><span>${b.hp} / ${b.maxHp}</span><span class="pips">${pips}</span></div>

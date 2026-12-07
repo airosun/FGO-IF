@@ -5,12 +5,13 @@ A Toaru IF (A Certain Magical Index: Imaginary Fest)-style lane battler with Fat
 - 5 lanes per side, 3 servants on the field + up to 3 on the bench
 - Plan your turn (moves, bench swap, one action per servant: Attack / Skill / Noble Phantasm / Chain), then Lock in
 - Playback shows all movement first, then each lane 1 → 5 acts one at a time
+- Stats: HP, ATK, DEF, Crit % (from FGO star generation + star absorption) and Death % (FGO death rate, multiplies instant-death chances)
 - Card types: each servant attacks with the card it has most of in its FGO deck (ties go to its NP card).
-  Buster, Arts and Quick each have their own attack stat (from FGO ATK, deck count and hit count); one DEF stat covers all damage
+  Buster ×1.1 damage, Arts +4% NP gauge per hit, Quick +2% crit per hit (×0.9 damage); card buffs boost that card's attacks and NPs
 - One shared team NP gauge (max 300%). An NP costs 100% (Overcharge: 200% / 300%), and that servant can't fire another on its next turn
 - One signature skill per servant (Attack skills are the attack; Support skills replace it)
 - FGO class affinity (×1.5 / ×0.75, Berserkers deal and take ×2)
-- Chains: a partner stacks on a leader's lane and attacks with the leader's card type, using its own stat for that card
+- Chains: a partner stacks on a leader's lane, keeps its own card type and takes on the leader's class affinity
 - Team cost: servants cost what they do in FGO by rarity (16/12/7/4/3), team total ≤ 70 (`TEAM_COST` in src/data.js); CEs have no cost yet
 - Bond CEs: one CE per servant; a Bond CE only works on its own servant
 - PvP rooms (4-letter code) and PvE vs CPU (3 waves; CPU servants fire their NP when their gauge fills)

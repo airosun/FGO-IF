@@ -60,7 +60,7 @@ input, select { background: var(--bg2); border: 1px solid var(--line); border-ra
 .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .portrait span { font-weight: 800; color: var(--muted); font-size: 18px; }
 .tdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.t-Saber { background: var(--Saber); } .t-Archer { background: var(--Archer); } .t-Lancer { background: var(--Lancer); } .t-Rider { background: var(--Rider); } .t-Caster { background: var(--Caster); } .t-Assassin { background: var(--Assassin); } .t-Berserker { background: var(--Berserker); } .t-Ruler { background: var(--Ruler); } .t-Avenger { background: var(--Avenger); } .t-MoonCancer { background: var(--MoonCancer); } .t-AlterEgo { background: var(--AlterEgo); }
+.t-Saber, .t-Archer, .t-Lancer, .t-Rider, .t-Caster, .t-Assassin, .t-Berserker, .t-Ruler, .t-Avenger, .t-MoonCancer, .t-AlterEgo { background: var(--bg3); }
 .detail { margin: 0 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
 .detail h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .detail .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
@@ -308,8 +308,6 @@ table.bstats tr.ko td { opacity: .55; }
 .dexHead .dexArt { width: 110px; flex: 0 0 110px; }
 .dexHead .dexArt .portrait { border-radius: 14px; }
 .dexHead .chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
-.chip.t-Saber { background: var(--Saber); } .chip.t-Archer { background: var(--Archer); } .chip.t-Lancer { background: var(--Lancer); } .chip.t-Rider { background: var(--Rider); } .chip.t-Caster { background: var(--Caster); } .chip.t-Assassin { background: var(--Assassin); } .chip.t-Berserker { background: var(--Berserker); } .chip.t-Ruler { background: var(--Ruler); } .chip.t-Avenger { background: var(--Avenger); } .chip.t-MoonCancer { background: var(--MoonCancer); } .chip.t-AlterEgo { background: var(--AlterEgo); }
-.chip.t-Saber, .chip.t-Archer, .chip.t-Lancer, .chip.t-Rider, .chip.t-Caster, .chip.t-Assassin, .chip.t-Berserker, .chip.t-Ruler, .chip.t-Avenger, .chip.t-MoonCancer, .chip.t-AlterEgo { color: #111; font-weight: 700; }
 .dexSec { margin: 16px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
 .dexSec .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .dexEntry p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
@@ -610,11 +608,23 @@ button.big.danger { background: linear-gradient(180deg, #ff6b81, #e8344f); color
 .aff.up2 { background: rgba(255, 138, 61, .3); color: #ffc08a; font-weight: 700; }
 .aff.dn { background: rgba(255, 84, 104, .2); color: #ff9fb0; }
 b.aff { padding: 1px 5px; border-radius: 4px; }
-.chip.card.cB { background: var(--Buster); color: #111; } .chip.card.cA { background: var(--Arts); color: #111; } .chip.card.cQ { background: var(--Quick); color: #111; }
-.t-Shielder { background: #c9d3ff; } .t-Foreigner { background: #7b5cff; } .t-Pretender { background: #e0b04f; } .t-Beast-D, .t-Beast-S, .t-Beast-U { background: #8b1e2d; }
+.chip.cardc.ctB { background: var(--Buster); color: #fff; font-weight: 700; } .chip.cardc.ctA { background: var(--Arts); color: #fff; font-weight: 700; } .chip.cardc.ctQ { background: var(--Quick); color: #102016; font-weight: 700; }
 
 .costInfo { font-size: 13px; color: var(--muted); margin-left: auto; margin-right: 10px; white-space: nowrap; }
 .costInfo b { color: var(--accent); font-size: 15px; } .costInfo b.over { color: var(--bad); }
 .gcell { position: relative; }
 .costTag { position: absolute; top: 4px; right: 4px; background: rgba(13, 15, 26, .85); color: var(--accent); font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 8px; }
 .costTag.over { color: var(--bad); }
+
+.cicon { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: 3px; }
+h2 .cicon, h3 .cicon { width: 20px; height: 20px; vertical-align: -4px; }
+.typeFilter .cicon { width: 15px; height: 15px; }
+.stars { letter-spacing: -1px; font-size: 13px; display: inline-block; }
+.stars.gold { color: #ffcf3f; text-shadow: 0 0 4px rgba(255, 207, 63, .5); }
+.stars.silver { color: #d4dbe6; text-shadow: 0 0 3px rgba(212, 219, 230, .4); }
+.stars.bronze { color: #c98a4b; }
+.stars.black { color: #111; -webkit-text-stroke: 1px #6b7090; }
+.chips .stars { align-self: center; margin: 0 4px; }
+.gstars { position: absolute; left: 6px; top: 70px; font-size: 11px; line-height: 1; background: rgba(13, 15, 26, .75); border-radius: 6px; padding: 1px 4px; }
+.gstars .stars { font-size: 11px; }
+b.cw.ctB { color: var(--Buster); } b.cw.ctA { color: var(--Arts); } b.cw.ctQ { color: var(--Quick); }

@@ -10,7 +10,11 @@ const POW = { attack: 100, partner: 90 };
 const METER = { arts: 4, other: 2, hurt: 3, ko: 5, brk: 8, max: 300, fs: 100, secondStart: 25 };
 const FS_COOLDOWN = 2; // can't fire an NP on back-to-back turns
 const PVE_GAUGE = 4;
-const CRIT = { base: 0.05, quickPerHit: 0.03, cap: 0.25, mult: 1.5 };
+const TURN_LIMIT = 200; // total turns (both sides) before a battle is called a draw
+// Crit chance comes from each servant's Crit stat (FGO star generation and star absorption); Quick hits add a little more.
+const CRIT = { quickPerHit: 0.02, mult: 1.5 };
+// Card types: Buster hits harder, Arts charges more NP gauge, Quick crits more. Card buffs (e.g. Arts up) still apply.
+const CARD_MULT = { Buster: 1.1, Arts: 1, Quick: 0.9 };
 
 const rnd = () => Math.random();
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
@@ -26,7 +30,7 @@ function makeUnit(st, fid, aid, side, scale = 1) {
   const u = {
     uid: 'u' + (++st.uidSeq), fid, form: null, skin: null, scale, aid: a ? aid : null, fx: a ? a.effect : null, side,
     maxHp, hp: maxHp,
-    base: { buster: f.buster * scale, arts: f.arts * scale, quick: f.quick * scale, def: f.def * scale },
+    base: { atk: f.atk * scale, def: f.def * scale },
     cd: f.skill.startCd, fsCd: 0, gauge: 0,
     statuses: {}, mods: [], breakCount: f.break, ko: false,
     guards: [], next: {}, timed: {}, cursePct: 0,
@@ -277,8 +281,9 @@ function removeDebuffs(st, u, max = 99) {
   return n;
 }
 const modProd = (u, key, filter) => u.mods.filter((m) => m.stat === key && (!filter || filter(m))).reduce((p, m) => p * m.mult, 1);
-function affinityMult(st, att, tgt) {
-  const v = (AFFINITY[clsOf(att)] || {})[clsOf(tgt)];
+// atkCls: the class the hit counts as (a chain partner takes on its leader's class affinity)
+function affinityMult(st, att, tgt, atkCls) {
+  const v = (AFFINITY[atkCls || clsOf(att)] || {})[clsOf(tgt)];
   return v == null ? 1 : v;
 }
 const enemyAcross = (st, u) => at(st, 1 - u.side, colOf(st, u));
@@ -341,26 +346,25 @@ function hit(st, att, tgt, o) {
   if (o.fixed != null) {
     dmg = Math.max(0, Math.round(o.fixed));
   } else {
-    const A = att.base[cardStat(att, o.card)];
+    const A = att.base.atk * (CARD_MULT[o.card] || 1);
     let D = tgt.base.def * (o.ignoreDefBuffs ? modProd(tgt, 'def', (m) => m.mult < 1) : modProd(tgt, 'def'));
     if (o.ignoreDef === 'all') D = Math.min(D, 50);
     else if (o.ignoreDef) D *= 1 - o.ignoreDef;
     let m = (o.mult || 1) * dealtMult(st, att, tgt, o) * takenMult(st, att, tgt, o);
-    tm = enemy ? affinityMult(st, att, tgt) : 1;
+    tm = enemy ? affinityMult(st, att, tgt, o.atkCls) : 1;
     if ((o.noDisadv || hasAssist(att, 'chiron')) && tm < 1) tm = 1;
     m *= tm * (CLASS_BASE[F(att).type] || 1); // class base damage
     if (o.attack && onField(st, att)) {
       const lane = slotUnits(st, att.side, colOf(st, att));
       if (lane.length > 1 && lane.includes(att)) { // chain bonus: ×1.1 per servant in the chain, another ×1.1 if all share a class
         m *= Math.pow(1.1, lane.length);
-        if (lane.every((x) => clsOf(x) === clsOf(lane[0]))) m *= 1.1;
+        if (lane.every((x) => F(x).dmg === F(lane[0]).dmg)) m *= 1.1; // all one card type
       }
     }
     if (hasAssist(tgt, 'siegfried') && o.dir && o.dir === F(tgt).weak) m *= 1.3;
     crit = !!o.crit;
     if (!crit && (o.attack || o.final)) {
-      let ch = CRIT.base + (o.card === 'Quick' ? CRIT.quickPerHit * (o.hits || 1) : 0);
-      ch = Math.min(CRIT.cap, ch) + (o.critBonus || 0) + (att.next.critChance || 0);
+      const ch = F(att).crit / 100 + (o.card === 'Quick' ? CRIT.quickPerHit * (o.hits || 1) : 0) + (o.critBonus || 0) + (att.next.critChance || 0);
       crit = rnd() < ch;
     }
     if (crit) m *= hasAssist(att, 'hassan-of-the-cursed-arm') ? 2 : CRIT.mult;
@@ -400,7 +404,12 @@ function hit(st, att, tgt, o) {
   log(st, `${name(att)} hits ${name(tgt)} for ${dmg}${crit ? ' (crit!)' : ''}${e.weak ? ' (weak side)' : ''}${tm > 1 ? ' — class advantage' : tm < 1 ? ' — resisted' : ''}.`);
 
   // finishing effects
-  if (tgt.hp > 0 && enemy && o.iko && rnd() < o.iko) { log(st, `Instant death! ${name(tgt)} falls.`); tgt.hp = 0; }
+  // instant death: the effect's chance × the target's Death Rate
+  if (tgt.hp > 0 && enemy && o.iko) {
+    const p = Math.min(1, o.iko * F(tgt).deathRate / 100);
+    if (rnd() < p) { log(st, `Instant death! ${name(tgt)} falls (${pct(p)}% chance).`); tgt.hp = 0; }
+    else log(st, `${name(tgt)} resists instant death (${pct(p)}% chance).`);
+  }
   if (tgt.hp > 0 && enemy && hasAssist(att, 'li-shuwen') && (o.attack || o.final) && tgt.hp < tgt.maxHp * 0.1) { log(st, `${SN(att)}: no second strike is needed.`); tgt.hp = 0; }
   if (tgt.hp <= 0) koUnit(st, tgt, att, o.card);
   else {
@@ -484,8 +493,9 @@ function performAttack(st, a, base, pat, o = {}) {
   }
   const targets = targetsFor(st, base, pat);
   if (!targets.length) { log(st, `${name(a)} has nothing to hit.`); return 0; }
-  // a chain partner attacks with the leader's card type, using its own stat for that card
-  const card = o.card || (isP ? F(base).dmg : F(a).dmg);
+  // a chain partner attacks with its own card type but takes on the leader's class affinity
+  const card = o.card || F(a).dmg;
+  const atkCls = isP ? clsOf(base) : null;
   const hits = F(a).hits[card] || 1;
   const nx = a.next || {};
   let total = 0;
@@ -495,7 +505,7 @@ function performAttack(st, a, base, pat, o = {}) {
     for (const r of reps) {
       if (t.ko || a.ko) continue;
       const d = hit(st, a, t, {
-        power: (o.power || (isP ? POW.partner : POW.attack)) * r, card, hits, dir: pat.all ? null : dir, attack: true,
+        power: (o.power || (isP ? POW.partner : POW.attack)) * r, card, hits, atkCls, dir: pat.all ? null : dir, attack: true,
         mult: (o.mult || 1) * (nx.mult || 1) * (o.vs ? o.vs(t) : 1), crit: !!o.crit, critBonus: o.critBonus || 0,
         pierce: !!o.pierce, ignoreDefBuffs: !!o.ignoreDefBuffs, breakExtra: o.breakExtra || 0,
         statuses: o.statuses ? o.statuses.slice() : null,
@@ -515,7 +525,7 @@ const tgtsOf = (st, u, pat) => targetsFor(st, u, pat).map((x) => x.t);
 const strongestAlly = (st, u, others) => {
   const list = fieldUnits(st, u.side).filter((x) => !others || x !== u);
   if (!list.length) return others ? null : u;
-  return list.reduce((a, b) => (b.base[cardStat(b, F(b).dmg)] > a.base[cardStat(a, F(a).dmg)] ? b : a));
+  return list.reduce((a, b) => (b.base.atk > a.base.atk ? b : a));
 };
 const weakestAlly = (st, u) => fieldUnits(st, u.side).reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a), u);
 const markT = (st, t) => { st.cur.targets = st.cur.targets || []; if (!st.cur.targets.includes(t.uid)) st.cur.targets.push(t.uid); };
@@ -640,7 +650,7 @@ function noblePhantasm(st, u, oc) {
       if (card === 'Buster') foes.forEach((t) => H(t, 150, { ignoreDef: Math.min(0.9, 0.3 * E) }));
       else { foes.forEach((t) => H(t, 140)); addMeter(st, u.side, Math.round(20 * E)); log(st, `+${Math.round(20 * E)}% NP gauge.`); }
       break;
-    case 'cu-chulainn': fronts.forEach((t) => H(t, 260, { pierce: true, iko: 0.3 * E })); fronts.filter((t) => !t.ko).forEach((t) => { debuff(st, t, 'def', 1 - 0.3 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); }); break;
+    case 'cu-chulainn': fronts.forEach((t) => H(t, 260, { pierce: true, iko: 0.6 * E })); fronts.filter((t) => !t.ko).forEach((t) => { debuff(st, t, 'def', 1 - 0.3 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); }); break;
     case 'medusa': foes.forEach((t) => H(t, 150 * D)); break;
     case 'sasaki-kojiro': fronts.forEach((t) => M(t, 285 * D, 3, { pierce: true, critBonus: 0.3 })); break;
     case 'medea': fronts.forEach((t) => { H(t, 140 * D); if (!t.ko) { removeBuffs(st, t); t.cd = Math.max(t.cd, F(t).skill.cd); log(st, `Rule Breaker severs ${name(t)}'s magecraft — buffs gone, skill back on full cooldown.`); } }); break;
@@ -658,7 +668,7 @@ function noblePhantasm(st, u, oc) {
     case 'iskandar': { const allyN = allAlive(st, u.side).length - 1; foes.forEach((t) => H(t, 165 * D * (1 + 0.1 * allyN))); log(st, `The Army of the King: +${allyN * 10}% damage.`); break; }
     case 'gilles-de-rais': foes.forEach((t) => { H(t, 150); if (!t.ko) { debuff(st, t, 'def', 1 - 0.2 * E, 3); ev(st, { t: 'status', uid: t.uid, s: 'DEF↓' }); } }); break;
     case 'hassan-of-the-hundred-personas': fronts.forEach((t) => { M(t, 250, 13); addMeter(st, u.side, Math.round(13 * E)); }); break;
-    case 'hassan-of-the-cursed-arm': fronts.forEach((t) => H(t, 230, { iko: 0.3 + 0.15 * (oc - 1) })); break;
+    case 'hassan-of-the-cursed-arm': fronts.forEach((t) => H(t, 230, { iko: 1 + 0.5 * (oc - 1) })); break;
     case 'lancelot': foes.forEach((t) => M(t, 150, 2, { breakExtra: Math.round(E) })); break;
     case 'mordred': { const ko0 = st.koCount; foes.forEach((t) => H(t, 170)); if (st.koCount > ko0) { addMeter(st, u.side, Math.round(20 * E)); log(st, `Clarent Blood Arthur claims a victim: +${Math.round(20 * E)}% NP gauge.`); } break; }
     case 'siegfried': lane3.forEach((t) => H(t, 220 * D * (traitOf(t, 'Dragon') ? 1.5 : 1))); break;
@@ -971,7 +981,7 @@ function resolveLane(st, sideIdx, u) {
     const pw = blockedReason(p);
     if (pw) { step(st, 'info', p, pw); log(st, `${name(p)} ${pw} and misses the chain.`); stats(st, p).lostTurns++; endStep(st); continue; }
     step(st, 'combo', p, `Chain with ${name(lead)}`, { base: lead.uid });
-    log(st, `Chain! ${name(p)} follows up for ${name(lead)} with ${F(lead).dmg}.`);
+    log(st, `Chain! ${name(p)} follows up for ${name(lead)} as a ${clsOf(lead)}.`);
     performAttack(st, p, lead, pat);
     endStep(st);
     cleanup(st);
@@ -1034,6 +1044,13 @@ function endTurn(st) {
   if (st.phase === 'over') return;
   if (st.newWave) { st.newWave = false; st.active = 0; } else st.active = 1 - st.active;
   st.turn++;
+  if (st.turn > TURN_LIMIT) { // stalemate guard (e.g. nothing left that can hurt an immune Heracles)
+    st.phase = 'over'; st.winner = -1;
+    step(st, 'info', null, 'Battle over');
+    log(st, `Turn limit (${TURN_LIMIT}) reached — draw.`);
+    endStep(st);
+    return;
+  }
   startTurn(st);
 }
 
@@ -1058,6 +1075,7 @@ function scorePlacement(st, sideIdx, placement) {
     for (const a of F(e).arrows) {
       const t = occ(mine, c + OFF[a]);
       if (!t) continue;
+      if (t.u.immuneCard && t.u.immuneCard === F(e).dmg) continue;
       let s = 0.8 * affinityMult(st, e, t.u);
       if (DIR[a] === F(t.u).weak) s += 0.5;
       score -= s * (t.u.hp < t.u.maxHp * 0.3 ? 1.5 : 1);
