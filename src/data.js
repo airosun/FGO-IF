@@ -2,14 +2,14 @@
 // Stats are on the Sheet's scale; HP is multiplied by HP_SCALE in battle.
 const ROWS = require('./servants');
 const CES = require('./ces');
-const CE_COST = { 5: 12, 4: 9, 3: 5, 2: 3, 1: 1 }; // FGO CE costs by rarity (not used for team cost yet)
+const CE_COST = { 5: 12, 4: 9, 3: 5, 2: 3, 1: 1 }; // FGO CE costs by rarity (count toward team cost)
 
 const HP_SCALE = 10;
 
-// Team cost: each servant costs what it does in FGO (by rarity), and a team of up to 6 must fit under TEAM_COST.
-// CEs have no cost yet.
+// Team cost: servants and CEs cost what they do in FGO (by rarity), and a team of up to 6 servants with their CEs
+// must fit under TEAM_COST.
 const COST_BY_RARITY = { 5: 16, 4: 12, 3: 7, 2: 4, 1: 3, 0: 4 }; // 0★ = Angra Mainyu, cost 4 in FGO
-const TEAM_COST = 70;
+const TEAM_COST = 115;
 
 const { ALL_CLASSES, CLASS_BASE, AFFINITY } = require('./affinity');
 const CLASSES = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker', 'Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego'];

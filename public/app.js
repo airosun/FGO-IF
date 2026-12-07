@@ -160,7 +160,7 @@ function renderBuilder() {
     const f = FD(t);
     const a = t.aid && DATA.assists[t.aid];
     html += `<div class="tslot filled"><button class="x" data-rm="${i}">✕</button><span class="lbl">${lbl}</span>
-      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span>${ci(f.type)}${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}</small></span></span>
+      <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span>${ci(f.type)}${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}${a ? ` + ${a.fgoCost}` : ''}</small></span></span>
       ${DATA.fighters[t.fid].forms ? `<select data-form="${i}" class="formSel">${DATA.fighters[t.fid].formOrder.map((fn) => `<option value="${fn}" ${fn === (t.form || DATA.fighters[t.fid].startForm) ? 'selected' : ''}>Start: ${esc(fn)}</option>`).join('')}</select>` : ''}
       ${(DATA.fighters[t.fid].skins || []).length ? `<select data-skin="${i}" class="formSel">${costumesOf(DATA.fighters[t.fid]).map((c) => `<option value="${c.id || ''}" ${(c.id || null) === (t.skin || null) ? 'selected' : ''}>Costume: ${esc(c.name)}</option>`).join('')}</select>` : ''}
       <button class="spBtn ${a ? 'has' : ''}" data-sp="${i}">${a ? `${spiritIcon(a)}<span><b>${esc(a.name)}</b><small>${a.bond ? 'Bond CE' : starsHTML(a.rarity)} · ${esc(a.skillName)}</small></span>` : '<span class="plus">＋</span><span>Choose CE</span>'}</button></div>`;
@@ -187,7 +187,8 @@ function renderBuilder() {
 const bfilter = { q: '', type: '' };
 $('#fSearch').oninput = (e) => { bfilter.q = e.target.value; renderBuilder(); };
 document.querySelectorAll('#fTypes button').forEach((b) => b.onclick = () => { bfilter.type = bfilter.type === b.dataset.type ? '' : b.dataset.type; renderBuilder(); });
-const teamCost = () => team.reduce((n, t) => n + ((DATA.fighters[t.fid] || {}).cost || 0), 0);
+// servants + their CEs
+const teamCost = () => team.reduce((n, t) => n + ((DATA.fighters[t.fid] || {}).cost || 0) + ((DATA.assists[t.aid] || {}).fgoCost || 0), 0);
 function saveTeam() { localStorage.setItem('fgoif-team', JSON.stringify(team)); }
 // Clear team: second tap within 3s confirms
 let clearArm = null;
@@ -210,7 +211,13 @@ $('#btnRandom').onclick = () => {
     if (c + DATA.fighters[f].cost + (5 - fs.length) * 3 <= cap) { fs.push(f); c += DATA.fighters[f].cost; }
   }
   const regular = Object.values(DATA.assists).filter((a) => !a.servant).map((a) => a.id).sort(() => Math.random() - .5);
-  team = fs.map((fid) => ({ fid, aid: Math.random() < 0.4 ? DATA.fighters[fid].bond : regular.pop() })); saveTeam(); renderBuilder();
+  team = fs.map((fid) => {
+    const want = Math.random() < 0.4 ? DATA.fighters[fid].bond : regular.find((id) => c + DATA.assists[id].fgoCost <= cap);
+    if (!want || c + DATA.assists[want].fgoCost > cap) return { fid, aid: null };
+    if (!DATA.assists[want].bond) regular.splice(regular.indexOf(want), 1);
+    c += DATA.assists[want].fgoCost;
+    return { fid, aid: want };
+  }); saveTeam(); renderBuilder();
 };
 $('#btnReady').onclick = () => socket.emit('team', { team, placement: [0, 2, 4] });
 
@@ -920,16 +927,19 @@ function spiritDex(a, opt = {}) {
     const t = team[opt.equip], fn = DATA.fighters[t.fid].name;
     if (a.servant && a.servant !== t.fid) return `<div class="pickBar"><button class="big" disabled>Only for ${esc(a.servantName)}</button></div>`;
     const other = team.findIndex((x, j) => j !== opt.equip && x.aid === a.id);
-    const lbl = t.aid === a.id ? `Remove from ${fn}` : other >= 0 ? `Move from ${DATA.fighters[team[other].fid].name} to ${fn}` : `Equip on ${fn}`;
+    const cap = DATA.teamCost || 999;
+    const after = teamCost() - ((DATA.assists[t.aid] || {}).fgoCost || 0) + a.fgoCost - (other >= 0 ? a.fgoCost : 0);
+    if (t.aid !== a.id && after > cap) return `<div class="pickBar"><button class="big" disabled>Over cost (${after} > ${cap})</button></div>`;
+    const lbl = t.aid === a.id ? `Remove from ${fn}` : other >= 0 ? `Move from ${DATA.fighters[team[other].fid].name} to ${fn}` : `Equip on ${fn} · cost ${after}/${cap}`;
     return `<div class="pickBar"><button class="big ${t.aid === a.id ? 'danger' : ''}" data-equip>${esc(lbl)}</button></div>`;
   })() : '';
   return `<button class="ghost small dexClose">✕</button>
   <div class="dexHead"><div class="dexArt"><div class="portrait spP">${spiritImg(a)}</div></div>
-    <div><h2>${esc(a.name)}</h2><div class="muted">${starsHTML(a.rarity)} · ${a.bond ? `Bond CE · ${esc(a.servantName)}` : 'Craft Essence'} · FGO cost ${a.fgoCost}</div>
+    <div><h2>${esc(a.name)}</h2><div class="muted">${starsHTML(a.rarity)} · ${a.bond ? `Bond CE · ${esc(a.servantName)}` : 'Craft Essence'} · Cost ${a.fgoCost}</div>
     <div class="chips"><span class="chip">${esc(a.skillName)}</span><span class="chip">Passive</span></div></div></div>
   <div class="dexSec">Effect</div>
   <p>${esc(a.effectText)}</p>
-  <p class="muted">${a.bond ? `Only works when equipped to ${esc(a.servantName)}. ` : 'Each CE can be used once per team. '}Each servant can equip one CE. CEs don't count toward team cost yet.</p>
+  <p class="muted">${a.bond ? `Only works when equipped to ${esc(a.servantName)}. ` : 'Each CE can be used once per team. '}Each servant can equip one CE. CEs count toward team cost.</p>
   ${equip}
   ${f ? `<div class="dexSec">Servant</div><div class="chipRow"><button class="chip link" data-gof="${f.id}">${ci(f.type)}${esc(f.name)}</button></div>` : ''}`;
 }
@@ -957,6 +967,7 @@ function renderSpiritPick() {
   const f = FD(t), f0 = DATA.fighters[t.fid];
   const cur = t.aid && DATA.assists[t.aid];
   $('#spFor').innerHTML = `${portrait({ art: f.art })}<div class="spForTxt"><div class="muted">${sp.slot < 3 ? `Starter ${sp.slot + 1}` : `Bench ${sp.slot - 2}`}</div><b>${esc(f0.name)}</b><div class="muted">${ci(f.type)} ${f.type} · ${starsHTML(f0.rarity)}</div></div>
+    <div class="spCost">Team cost <b class="${teamCost() > (DATA.teamCost || 999) ? 'over' : ''}">${teamCost()}</b> / ${DATA.teamCost}</div>
     ${cur ? `<div class="spCur">${spiritIcon(cur)}<span>${esc(cur.name)}</span><button class="ghost small" id="spNone">Remove</button></div>` : '<div class="spCur muted">No CE yet</div>'}`;
   const nb = $('#spNone'); if (nb) nb.onclick = () => { t.aid = null; saveTeam(); renderSpiritPick(); };
   document.querySelectorAll('#spMatch [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === (sp.m || 'all')));
@@ -970,6 +981,7 @@ function renderSpiritPick() {
   $('#spGrid').innerHTML = list.map((a) => `<div class="gcell sp ${a.id === t.aid ? 'picked' : ''} ${owner.has(a.id) ? 'taken' : ''}" data-id="${a.id}">
       <div class="portrait spP">${spiritImg(a)}</div><div class="gstars">${starsHTML(a.rarity)}</div>
       ${a.bond ? '<span class="spBadges"><i title="Bond CE">Bond</i></span>' : ''}
+      <span class="costTag ${a.id !== t.aid && teamCost() - ((DATA.assists[t.aid] || {}).fgoCost || 0) + a.fgoCost > (DATA.teamCost || 999) ? 'over' : ''}">${a.fgoCost}</span>
       <div class="nm">${esc(a.name)}</div><div class="ceEff">${esc(a.skillName)}</div>
       ${owner.has(a.id) ? `<div class="onWho">On ${esc(owner.get(a.id))}</div>` : ''}</div>`).join('') || '<p class="muted" style="padding:12px">No CEs match.</p>';
   $('#spGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => openDexEntry('s', c.dataset.id, { equip: sp.slot }));

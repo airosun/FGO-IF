@@ -63,7 +63,7 @@ function makeSide(st, name, team, side, opts = {}) {
 function validateTeam(team) {
   if (!Array.isArray(team) || team.length < 3 || team.length > 6) return 'Pick 3 to 6 servants.';
   const seen = new Set(), seenCE = new Set();
-  const cost = team.reduce((n, t) => n + ((fighters[t.fid] || {}).cost || 0), 0);
+  const cost = team.reduce((n, t) => n + ((fighters[t.fid] || {}).cost || 0) + ((assists[t.aid] || {}).fgoCost || 0), 0);
   if (cost > TEAM_COST) return `Team cost ${cost} is over the limit of ${TEAM_COST}.`;
   for (const t of team) {
     if (!fighters[t.fid]) return 'Unknown servant.';
@@ -88,8 +88,15 @@ function randomTeam(n, excludeF = []) {
     const left = n - fids.length - 1; // leave room for the cheapest servants in the remaining slots
     if (cost + fighters[f].cost + left * 3 <= TEAM_COST) { fids.push(f); cost += fighters[f].cost; }
   }
+  // then CEs (servants and CEs share the team cost)
   const regular = shuffle(Object.keys(assists).filter((id) => !assists[id].servant));
-  return fids.map((fid) => ({ fid, aid: rnd() < 0.35 ? fighters[fid].bond : rnd() < 0.75 ? regular.pop() : null }));
+  return fids.map((fid) => {
+    const want = rnd() < 0.35 ? fighters[fid].bond : rnd() < 0.75 ? regular.find((id) => cost + assists[id].fgoCost <= TEAM_COST) : null;
+    if (!want || cost + assists[want].fgoCost > TEAM_COST) return { fid, aid: null };
+    if (!assists[want].bond) regular.splice(regular.indexOf(want), 1);
+    cost += assists[want].fgoCost;
+    return { fid, aid: want };
+  });
 }
 
 function newGame({ mode, names, teams, placements, difficulty }) {

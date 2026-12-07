@@ -632,3 +632,7 @@ b.cw.ctB { color: var(--Buster); } b.cw.ctA { color: var(--Arts); } b.cw.ctQ { c
 .ceEff { font-size: 10px; color: var(--muted); text-align: center; padding: 0 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcell.sp .gstars { top: 6px; bottom: auto; left: 6px; }
 .spBadges i { font-style: normal; font-size: 10px; background: var(--accent); color: #111; padding: 1px 5px; border-radius: 6px; font-weight: 800; }
+
+.spCost { margin-left: auto; margin-right: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.spCost b { color: var(--accent); font-size: 15px; } .spCost b.over { color: var(--bad); }
+.gcell.sp .spBadges { top: auto; bottom: 36px; right: auto; left: 6px; }
