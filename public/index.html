@@ -69,7 +69,7 @@
         <button class="ghost small btnTypes">Classes</button>
       </header>
       <div class="filterBar">
-      <div class="seg" id="dexTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">Bond CEs</button></div>
+      <div class="seg" id="dexTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">CEs</button></div>
       <div class="searchRow"><input id="dexSearch" class="dexSearch" placeholder="Search name or class"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
       <div class="typeFilter" id="dexTypes">
         <button data-type="Saber"><img class="cicon" src="images/classes/saber.png" alt="">Saber</button><button data-type="Archer"><img class="cicon" src="images/classes/archer.png" alt="">Archer</button><button data-type="Lancer"><img class="cicon" src="images/classes/lancer.png" alt="">Lancer</button><button data-type="Rider"><img class="cicon" src="images/classes/rider.png" alt="">Rider</button><button data-type="Caster"><img class="cicon" src="images/classes/caster.png" alt="">Caster</button><button data-type="Assassin"><img class="cicon" src="images/classes/assassin.png" alt="">Assassin</button><button data-type="Berserker"><img class="cicon" src="images/classes/berserker.png" alt="">Berserker</button><button data-type="Ruler"><img class="cicon" src="images/classes/ruler.png" alt="">Ruler</button><button data-type="Avenger"><img class="cicon" src="images/classes/avenger.png" alt="">Avenger</button><button data-type="Moon Cancer"><img class="cicon" src="images/classes/moon-cancer.png" alt="">Moon Cancer</button><button data-type="Alter Ego"><img class="cicon" src="images/classes/alter-ego.png" alt="">Alter Ego</button>
@@ -88,8 +88,7 @@
       <div class="spFor" id="spFor"></div>
       <div class="filterBar">
         <div class="searchRow"><input id="spSearch" class="dexSearch" placeholder="Search CEs"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
-        <div class="typeFilter" id="spMatch"><button data-m="series">★ Same series</button><button data-m="type">◆ Same type</button><select id="spSeries"></select></div>
-        <div class="typeFilter" id="spTypes"><button data-type="Saber"><img class="cicon" src="images/classes/saber.png" alt="">Saber</button><button data-type="Archer"><img class="cicon" src="images/classes/archer.png" alt="">Archer</button><button data-type="Lancer"><img class="cicon" src="images/classes/lancer.png" alt="">Lancer</button><button data-type="Rider"><img class="cicon" src="images/classes/rider.png" alt="">Rider</button><button data-type="Caster"><img class="cicon" src="images/classes/caster.png" alt="">Caster</button><button data-type="Assassin"><img class="cicon" src="images/classes/assassin.png" alt="">Assassin</button><button data-type="Berserker"><img class="cicon" src="images/classes/berserker.png" alt="">Berserker</button><button data-type="Ruler"><img class="cicon" src="images/classes/ruler.png" alt="">Ruler</button><button data-type="Avenger"><img class="cicon" src="images/classes/avenger.png" alt="">Avenger</button><button data-type="Moon Cancer"><img class="cicon" src="images/classes/moon-cancer.png" alt="">Moon Cancer</button><button data-type="Alter Ego"><img class="cicon" src="images/classes/alter-ego.png" alt="">Alter Ego</button></div>
+        <div class="typeFilter" id="spMatch"><button data-m="all" class="on">All</button><button data-m="bond">Bond</button><button data-m="5">★5</button><button data-m="4">★4</button><button data-m="3">★3</button><button data-m="low">★1–2</button></div>
       </div>
       <div class="grid" id="spGrid"></div>
     </section>
@@ -105,7 +104,7 @@
         <div class="studioEd" id="stEditor"><p class="muted">Pick an image below to adjust how it's framed.</p></div>
         <div class="studioList">
           <div class="filterBar">
-            <div class="seg" id="stTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">Bond CEs</button></div>
+            <div class="seg" id="stTabs"><button data-tab="f" class="on">Servants</button><button data-tab="s">CEs</button></div>
             <div class="searchRow"><input id="stSearch" class="dexSearch" placeholder="Search"><div class="sortSeg"><span>Sort</span><button data-sort="no">No.</button><button data-sort="name">A–Z</button></div></div>
             <label class="chk"><input type="checkbox" id="stEdited"> Edited only</label>
           </div>
@@ -178,7 +177,7 @@
           <li><b>Swap</b> a field servant with a bench servant (5-turn cooldown). Defeated servants are replaced from the bench automatically.</li>
           <li><b>Statuses:</b> Stun — can't act. Charm — can't act or move. Skill Seal / NP Seal — that action is blocked. Burn 5%, Poison 8%, Curse (stated %) of max HP each turn. Bleed — 5% each time it attacks. Evade dodges attacks and skills but not NPs; Invincible dodges everything. Guts survives one KO.</li>
           <li><b>Team cost:</b> each servant costs what it does in FGO (5★ 16, 4★ 12, 3★ 7, 2★ 4, 1★ 3, Angra Mainyu 4), and your team of up to 6 must total 70 or less. CEs have no cost yet.</li>
-          <li><b>CEs:</b> each servant can equip one CE. Right now that's its own <b>Bond CE</b>, a passive that only works on that servant. Enemy CEs stay hidden until they activate.</li>
+          <li><b>CEs:</b> each servant can equip one CE: a regular CE (each one once per team) or its own <b>Bond CE</b>, which only works on that servant. CEs are passive and trigger on their own. Enemy CEs stay hidden until they activate. CEs don't count toward team cost yet.</li>
         </ol>
         <button class="big" id="btnHowClose">Got it</button>
       </div>

@@ -27,13 +27,13 @@ const pct = (n) => Math.round(n * 100);
 // ---------- setup ----------
 function makeUnit(st, fid, aid, side, scale = 1) {
   const f = fighters[fid];
-  const a = assists[aid] && assists[aid].servant === fid ? assists[aid] : null;
+  const a = assists[aid] && (!assists[aid].servant || assists[aid].servant === fid) ? assists[aid] : null;
   const maxHp = Math.round(f.hp * HP_SCALE * scale);
   const u = {
     uid: 'u' + (++st.uidSeq), fid, form: null, skin: null, scale, aid: a ? aid : null, fx: a ? a.effect : null, side,
     maxHp, hp: maxHp,
     base: { atk: f.atk * scale, def: f.def * scale },
-    cd: f.skill.startCd, fsCd: 0, gauge: 0,
+    cd: Math.max(0, f.skill.startCd - (a && a.effect === 'preemption' ? 1 : 0)), fsCd: 0, gauge: 0,
     statuses: {}, mods: [], breakCount: f.break, ko: false,
     guards: [], next: {}, timed: {}, cursePct: 0,
     npMode: fid === 'emiya' ? 'Buster' : null,
@@ -42,7 +42,9 @@ function makeUnit(st, fid, aid, side, scale = 1) {
   if (u.fx === 'cu-chulainn') u.guts.push({ hp: 1, label: 'Battle Continuation' });
   if (u.fx === 'heracles') u.guts.push({ hp: 0.5, label: 'God Hand', godHand: true });
   if (u.fx === 'hassan-of-the-hundred-personas') u.guts.push({ hp: 1, label: 'Delusional Illusion', evade: true });
-  if (u.fx === 'jack-the-ripper') u.evadeCharges = 1;
+  if (u.fx === 'jack-the-ripper' || u.fx === 'parted-sea') u.evadeCharges = 1;
+  if (u.fx === 'volumen-hydrargyrum') u.shieldHits = 2;
+  if (u.fx === 'vessel-of-the-saint') u.timed.noDebuff = 4;
   return u;
 }
 
@@ -60,7 +62,7 @@ function makeSide(st, name, team, side, opts = {}) {
 
 function validateTeam(team) {
   if (!Array.isArray(team) || team.length < 3 || team.length > 6) return 'Pick 3 to 6 servants.';
-  const seen = new Set();
+  const seen = new Set(), seenCE = new Set();
   const cost = team.reduce((n, t) => n + ((fighters[t.fid] || {}).cost || 0), 0);
   if (cost > TEAM_COST) return `Team cost ${cost} is over the limit of ${TEAM_COST}.`;
   for (const t of team) {
@@ -69,7 +71,9 @@ function validateTeam(team) {
     seen.add(t.fid);
     if (t.aid) {
       if (!assists[t.aid]) return 'Unknown CE.';
-      if (assists[t.aid].servant !== t.fid) return `${assists[t.aid].name} only works on ${assists[t.aid].servantName}.`;
+      if (assists[t.aid].servant && assists[t.aid].servant !== t.fid) return `${assists[t.aid].name} only works on ${assists[t.aid].servantName}.`;
+      if (seenCE.has(t.aid)) return 'Each CE can only be used once per team.';
+      seenCE.add(t.aid);
     }
   }
   return null;
@@ -84,7 +88,8 @@ function randomTeam(n, excludeF = []) {
     const left = n - fids.length - 1; // leave room for the cheapest servants in the remaining slots
     if (cost + fighters[f].cost + left * 3 <= TEAM_COST) { fids.push(f); cost += fighters[f].cost; }
   }
-  return fids.map((fid) => ({ fid, aid: rnd() < 0.6 ? fighters[fid].bond : null }));
+  const regular = shuffle(Object.keys(assists).filter((id) => !assists[id].servant));
+  return fids.map((fid) => ({ fid, aid: rnd() < 0.35 ? fighters[fid].bond : rnd() < 0.75 ? regular.pop() : null }));
 }
 
 function newGame({ mode, names, teams, placements, difficulty }) {
@@ -97,6 +102,7 @@ function newGame({ mode, names, teams, placements, difficulty }) {
   if (mode === 'pve') {
     st.sides.push(makeSide(st, 'Wave 1', [], 1, { isCpu: true }));
     spawnWave(st);
+    kaleidoscope(st, 0);
     st.newWave = false;
     st.active = 0;
   } else {
@@ -107,11 +113,22 @@ function newGame({ mode, names, teams, placements, difficulty }) {
     step(st, 'info', null, 'Battle start');
     log(st, `${st.sides[st.active].name} goes first. ${second.name} starts with ${METER.secondStart}% NP gauge.`);
     endStep(st);
+    kaleidoscope(st, 0); kaleidoscope(st, 1);
   }
   startTurn(st);
   if (st.cur) endStep(st);
   CUR = null; delete st.spPending;
   return st;
+}
+
+// Kaleidoscope: +30% NP gauge at the start of the battle for each one on the team
+function kaleidoscope(st, side) {
+  const ks = Object.values(st.sides[side].units).filter((u) => u.fx === 'kaleidoscope');
+  if (!ks.length) return;
+  step(st, 'assist', ks[0], SN(ks[0]));
+  addMeter(st, side, 30 * ks.length);
+  log(st, `${SN(ks[0])}: ${st.sides[side].name} starts with +${30 * ks.length}% NP gauge.`);
+  endStep(st);
 }
 
 function spawnWave(st) {
@@ -123,7 +140,10 @@ function spawnWave(st) {
   st.sides[1] = makeSide(st, `Wave ${st.wave}`, team, 1, { isCpu: true, scale, placement: shuffle([0, 1, 2, 3, 4]).slice(0, 3) });
   st.sides[0].waveStart = st.sides[0].turnNo;
   st.newWave = true;
-  for (const u of Object.values(st.sides[0].units)) if (u.fx === 'jack-the-ripper') u.evadeCharges = 1; // The Mist: once each wave
+  for (const u of Object.values(st.sides[0].units)) { // once-per-wave effects reset
+    if (u.fx === 'jack-the-ripper' || u.fx === 'parted-sea') u.evadeCharges = 1;
+    u.nyUsed = false; u.meridianUsed = false;
+  }
   step(st, 'wave', null, `Wave ${st.wave}`);
   log(st, `— Wave ${st.wave} of ${st.waves}: ${team.map((t) => fighters[t.fid].name).join(', ')} —`);
   endStep(st);
@@ -305,7 +325,18 @@ function dealtMult(st, att, tgt, o) {
     if (hasAssist(att, 'gilles-de-rais')) m *= 1 + Math.min(0.5, 0.1 * st.koCount);
     if (hasAssist(att, 'passionlip') || hasAssist(att, 'amakusa-shiro') || hasAssist(att, 'emiya') || hasAssist(att, 'meltryllis')) m *= 1 + att.stacks;
     if (hasAssist(att, 'gawain') && st.sides[att.side].turnNo - st.sides[att.side].waveStart <= 3) m *= 1.2;
-    if (onField(st, att)) for (const n of neighbors(st, att)) if (hasAssist(n, 'william-shakespeare')) m *= 1.15;
+    if (onField(st, att)) for (const n of neighbors(st, att)) { if (hasAssist(n, 'william-shakespeare')) m *= 1.15; if (hasAssist(n, 'covering-fire')) m *= 1.1; }
+    // regular CEs
+    const fx = att.fx;
+    if ((fx === 'verdant-sound-of-destruction' && o.card === 'Buster') || (fx === 'projection' && o.card === 'Arts') || (fx === 'gandr' && o.card === 'Quick')) m *= 1.15;
+    if (o.final) m *= fx === 'heavens-feel' ? 1.3 : fx === 'the-black-grail' ? 1.5 : fx === 'jack-o-lantern' ? 1.15 : 1;
+    if (fx === 'fruitful') m *= 1.1;
+    if (fx === 'mana-gauge' && clsOf(tgt) === 'Caster') m *= 1.4;
+    if (fx === 'motored-cuirassier' && clsOf(tgt) === 'Rider') m *= 1.4;
+    if (fx === 'storch-ritter') m *= F(att).type === 'Berserker' ? 1.4 : 1.1;
+    if (fx === 'fate-gudaguda-order') m *= F(att).rarity <= 3 ? 1.25 : 1.05;
+    if (fx === 'origin-bullet') m *= clsOf(tgt) === 'Caster' ? 1.5 : 1.2;
+    if (fx === 'ideal-holy-king' && onField(st, att)) m *= 1 + 0.1 * Math.min(2, fieldUnits(st, att.side).length - 1);
   }
   return m;
 }
@@ -344,11 +375,13 @@ function hit(st, att, tgt, o) {
   // evasion
   if (enemy && !o.pierce) {
     if (tgt.guards.includes('invincible')) { log(st, `${name(tgt)} is Invincible — ${name(att)}'s hit is nullified.`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
-    if (o.attack && !o.final) {
+    const ob = hasAssist(att, 'origin-bullet'); // ignores defensive CEs
+    if (tgt.shieldHits > 0 && !ob) { tgt.shieldHits--; log(st, `${SN(tgt)}: the hit on ${name(tgt)} is nullified.`); ev(st, { t: 'block', uid: tgt.uid }); return 0; }
+    if (o.attack && !o.final && !hasAssist(att, 'trueshot')) {
       const gi = tgt.guards.indexOf('evade');
       if (tgt.guards.includes('evadeAll')) { log(st, `${name(tgt)} evades!`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
       if (gi >= 0) { tgt.guards.splice(gi, 1); log(st, `${name(tgt)} evades!`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
-      if (tgt.evadeCharges > 0) { tgt.evadeCharges--; log(st, `${SN(tgt)}: ${name(tgt)} vanishes into the mist and evades!`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
+      if (tgt.evadeCharges > 0 && !(ob && tgt.fx === 'parted-sea')) { tgt.evadeCharges--; log(st, `${SN(tgt)}: ${name(tgt)} evades!`); ev(st, { t: 'miss', uid: tgt.uid }); return 0; }
     }
   }
 
@@ -358,11 +391,17 @@ function hit(st, att, tgt, o) {
   } else {
     const A = att.base.atk;
     let D = tgt.base.def * (o.ignoreDefBuffs ? modProd(tgt, 'def', (m) => m.mult < 1) : modProd(tgt, 'def'));
+    if (!o.ignoreDefBuffs) D *= (1 + (tgt.ironDef || 0)) * (tgt.fx === 'fate-gudaguda-order' && F(tgt).rarity <= 3 ? 1.15 : 1);
     if (o.ignoreDef === 'all') D = Math.min(D, 50);
     else if (o.ignoreDef) D *= 1 - o.ignoreDef;
     let m = (o.mult || 1) * dealtMult(st, att, tgt, o) * takenMult(st, att, tgt, o);
     tm = enemy ? affinityMult(st, att, tgt, o.atkCls) : 1;
     if ((o.noDisadv || hasAssist(att, 'chiron')) && tm < 1) tm = 1;
+    if (hasAssist(att, 'mystic-eyes-of-distortion') && tm < 1) tm = 1.5;
+    if (enemy && tm > 1 && !hasAssist(att, 'origin-bullet')) {
+      if (hasAssist(tgt, 'holy-shroud-of-magdalene')) tm = 1;
+      else if (hasAssist(tgt, 'heroic-new-year') && !tgt.nyUsed) { tgt.nyUsed = true; log(st, `${SN(tgt)}: ${name(tgt)} shrugs off the class advantage!`); ev(st, { t: 'block', uid: tgt.uid }); return 0; }
+    }
     m *= tm * (CLASS_BASE[F(att).type] || 1); // class base damage
     const cc = o.attack ? chainCard(st, att) : null;
     if (o.attack && onField(st, att)) {
@@ -373,7 +412,7 @@ function hit(st, att, tgt, o) {
     if (hasAssist(tgt, 'siegfried') && o.dir && o.dir === F(tgt).weak) m *= 1.3;
     crit = !!o.crit;
     if (!crit && (o.attack || o.final)) {
-      const ch = F(att).crit / 100 + (cc === 'Quick' ? CARD_CHAIN.quickCrit : 0) + (o.critBonus || 0) + (att.next.critChance || 0);
+      const ch = F(att).crit / 100 + (hasAssist(att, 'rins-pendant') ? 0.1 : 0) + (cc === 'Quick' ? CARD_CHAIN.quickCrit : 0) + (o.critBonus || 0) + (att.next.critChance || 0);
       crit = rnd() < ch;
     }
     if (crit) m *= hasAssist(att, 'hassan-of-the-cursed-arm') ? 2 : CRIT.mult;
@@ -398,6 +437,7 @@ function hit(st, att, tgt, o) {
     if (hasAssist(tgt, 'angra-mainyu')) addMeter(st, tgt.side, 5);
     if (hasAssist(tgt, 'frankenstein') && o.final) { addMeter(st, tgt.side, 10); log(st, `${SN(tgt)}: the jolt charges the NP gauge (+10%).`); }
     if (hasAssist(tgt, 'passionlip') && tgt.stacks < 0.5) tgt.stacks = Math.min(0.5, tgt.stacks + 0.05);
+    if (hasAssist(tgt, 'iron-willed-training') && dmg > 0) tgt.ironDef = Math.min(0.25, (tgt.ironDef || 0) + 0.05);
   }
 
   // break
@@ -455,6 +495,11 @@ function breakUnit(st, att, tgt) {
 
 function koUnit(st, u, by, card) {
   if (u.ko) return;
+  if (u.fx === 'necromancy' && !u.necroUsed) {
+    u.necroUsed = true;
+    if (rnd() < 0.5) { u.hp = Math.round(u.maxHp * 0.2); log(st, `${SN(u)}! ${name(u)} rises again (${u.hp} HP).`); ev(st, { t: 'heal', uid: u.uid, n: u.hp }); return; }
+    log(st, `${SN(u)} fails — ${name(u)} stays down.`);
+  }
   if (u.guts.length) {
     const g = u.guts.shift();
     u.hp = g.hp < 1 ? Math.max(1, Math.round(u.maxHp * g.hp)) : 1;
@@ -474,6 +519,10 @@ function koUnit(st, u, by, card) {
   ev(st, { t: 'ko', uid: u.uid });
   if (killer && killer.side !== u.side && !killer.ko) {
     if (hasAssist(killer, 'nero-claudius')) { addMeter(st, killer.side, 20); log(st, `${SN(killer)}! The crowd roars (+20% NP gauge).`); }
+  }
+  if (u.fx === 'battle-of-camlann') {
+    const allies = allAlive(st, u.side);
+    if (allies.length) { allies.forEach((x) => { buff(x, 'atk', 1.2, 3); ev(st, { t: 'status', uid: x.uid, s: 'ATK↑' }); }); log(st, `${SN(u)}: the fall of ${name(u)} spurs every ally on (+20% damage for 3 turns).`); }
   }
   if (hasAssist(u, 'angra-mainyu') && killer && killer.side !== u.side && !killer.ko) {
     killer.cursePct = Math.max(killer.cursePct || 0, 0.1);
@@ -508,6 +557,8 @@ function performAttack(st, a, base, pat, o = {}) {
   const hits = F(a).hits[card] || 1;
   const nx = a.next || {};
   let total = 0;
+  const opener = hasAssist(a, 'dragons-meridian') && !a.meridianUsed ? 1.5 : 1;
+  if (opener > 1) { a.meridianUsed = true; SN(a); }
   for (const { t, dir } of targets) {
     if (t.ko || a.ko) continue;
     const reps = o.reps || [1];
@@ -515,7 +566,7 @@ function performAttack(st, a, base, pat, o = {}) {
       if (t.ko || a.ko) continue;
       const d = hit(st, a, t, {
         power: (o.power || (isP ? POW.partner : POW.attack)) * r, card, hits, atkCls, dir: pat.all ? null : dir, attack: true,
-        mult: (o.mult || 1) * (nx.mult || 1) * (o.vs ? o.vs(t) : 1), crit: !!o.crit, critBonus: o.critBonus || 0,
+        mult: (o.mult || 1) * (nx.mult || 1) * opener * (o.vs ? o.vs(t) : 1), crit: !!o.crit, critBonus: o.critBonus || 0,
         pierce: !!o.pierce, ignoreDefBuffs: !!o.ignoreDefBuffs, breakExtra: o.breakExtra || 0,
         statuses: o.statuses ? o.statuses.slice() : null,
       });
@@ -763,6 +814,9 @@ function startTurn(st) {
     endStep(st);
   }
   for (const u of fieldUnits(st, sideIdx)) {
+    if (hasAssist(u, 'prisma-cosmos')) addMeter(st, sideIdx, 3);
+    if (hasAssist(u, 'vessel-of-the-saint') && u.hp < u.maxHp) healUnit(st, u, u.maxHp * 0.05);
+    if (hasAssist(u, 'meditation') && removeDebuffs(st, u, 1)) log(st, `${SN(u)}: ${name(u)} clears a debuff.`);
     if (hasAssist(u, 'medea')) {
       const hurt = [u, ...neighbors(st, u)].filter((x) => x.hp < x.maxHp && !x.ko);
       if (hurt.length) { step(st, 'assist', u, SN(u)); hurt.forEach((x) => healUnit(st, x, x.maxHp * 0.05)); log(st, `${SN(u)} mends Medea and the allies beside her.`); endStep(st); }
@@ -949,6 +1003,7 @@ function leaderAct(st, sideIdx, u) {
     for (const x of allAlive(st, 1 - sideIdx)) if (hasAssist(x, 'emiya') && x.stacks < 0.4) x.stacks = Math.min(0.4, x.stacks + 0.1);
     if (bb) { bb.bondUsed = true; log(st, `${SN(bb)}! BB rewrites the scene — ${F(u).final.name} is cancelled.`); ev(st, { t: 'block', uid: u.uid }); endStep(st); cleanup(st); return null; }
     noblePhantasm(st, u, oc);
+    if (hasAssist(u, 'the-black-grail') && !u.ko) { const r = Math.round(u.maxHp * 0.1); u.hp = Math.max(1, u.hp - r); ev(st, { t: 'dmg', uid: u.uid, n: r }); log(st, `${SN(u)} drains ${name(u)} for ${r}.`); }
     endStep(st);
     cleanup(st);
     return null;

@@ -96,7 +96,7 @@ fetch('/api/data').then((r) => r.json()).then((d) => {
   DATA = d;
   IMG_BY_ART = Object.fromEntries(Object.values(d.fighters).map((f) => [f.art, f.img]));
   const saved = JSON.parse(localStorage.getItem('fgoif-team') || '[]');
-  team = saved.filter((t) => DATA.fighters[t.fid]).map((t) => ({ fid: t.fid, aid: DATA.assists[t.aid] && DATA.assists[t.aid].servant === t.fid ? t.aid : null, form: DATA.fighters[t.fid].forms && DATA.fighters[t.fid].forms[t.form] ? t.form : undefined, skin: skinOf(t.fid, t.skin) ? t.skin : undefined }));
+  team = saved.filter((t) => DATA.fighters[t.fid]).map((t) => ({ fid: t.fid, aid: DATA.assists[t.aid] && (!DATA.assists[t.aid].servant || DATA.assists[t.aid].servant === t.fid) ? t.aid : null, form: DATA.fighters[t.fid].forms && DATA.fighters[t.fid].forms[t.form] ? t.form : undefined, skin: skinOf(t.fid, t.skin) ? t.skin : undefined }));
   const lastRoom = sessionStorage.getItem('fgoif-room');
   if (lastRoom) socket.emit('join', { code: lastRoom, name: myName(), token });
 });
@@ -163,7 +163,7 @@ function renderBuilder() {
       <span class="nm" data-focus="${f.id}">${portrait({ art: f.baseArt || f.art })}<span>${ci(f.type)}${esc(f.name)} <small class="muted">· ${DATA.fighters[t.fid].cost}</small></span></span>
       ${DATA.fighters[t.fid].forms ? `<select data-form="${i}" class="formSel">${DATA.fighters[t.fid].formOrder.map((fn) => `<option value="${fn}" ${fn === (t.form || DATA.fighters[t.fid].startForm) ? 'selected' : ''}>Start: ${esc(fn)}</option>`).join('')}</select>` : ''}
       ${(DATA.fighters[t.fid].skins || []).length ? `<select data-skin="${i}" class="formSel">${costumesOf(DATA.fighters[t.fid]).map((c) => `<option value="${c.id || ''}" ${(c.id || null) === (t.skin || null) ? 'selected' : ''}>Costume: ${esc(c.name)}</option>`).join('')}</select>` : ''}
-      ${(() => { const b = DATA.assists[DATA.fighters[t.fid].bond]; return `<button class="spBtn ${a ? 'has' : ''}" data-sp="${i}">${spiritIcon(b)}<span><b>${esc(b.name)}</b><small>${a ? 'Bond CE equipped · tap to remove' : 'Tap to equip Bond CE'}</small></span></button>`; })()}</div>`;
+      <button class="spBtn ${a ? 'has' : ''}" data-sp="${i}">${a ? `${spiritIcon(a)}<span><b>${esc(a.name)}</b><small>${a.bond ? 'Bond CE' : starsHTML(a.rarity)} · ${esc(a.skillName)}</small></span>` : '<span class="plus">＋</span><span>Choose CE</span>'}</button></div>`;
   }
   $('#team').innerHTML = html;
   const cost = teamCost(), cap = DATA.teamCost || 999;
@@ -171,7 +171,7 @@ function renderBuilder() {
   $('#team').querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { team.splice(+b.dataset.rm, 1); saveTeam(); renderBuilder(); });
   $('#team').querySelectorAll('[data-form]').forEach((s) => s.onchange = () => { team[+s.dataset.form].form = s.value; saveTeam(); renderBuilder(); });
   $('#team').querySelectorAll('[data-skin]').forEach((s) => s.onchange = () => { team[+s.dataset.skin].skin = s.value || undefined; saveTeam(); renderBuilder(); });
-  $('#team').querySelectorAll('[data-sp]').forEach((b) => b.onclick = () => { const t = team[+b.dataset.sp]; t.aid = t.aid ? null : DATA.fighters[t.fid].bond; saveTeam(); renderBuilder(); });
+  $('#team').querySelectorAll('[data-sp]').forEach((b) => b.onclick = () => openSpiritPick(+b.dataset.sp));
   $('#team').querySelectorAll('[data-focus]').forEach((s) => s.onclick = () => { focusF = s.dataset.focus; openDexEntry('f', s.dataset.focus, { pick: true }); });
   document.querySelectorAll('#fTypes button').forEach((b) => b.classList.toggle('on', b.dataset.type === bfilter.type));
   const bq = bfilter.q.toLowerCase();
@@ -209,7 +209,8 @@ $('#btnRandom').onclick = () => {
     if (fs.length >= 6) break;
     if (c + DATA.fighters[f].cost + (5 - fs.length) * 3 <= cap) { fs.push(f); c += DATA.fighters[f].cost; }
   }
-  team = fs.map((fid) => ({ fid, aid: Math.random() < 0.6 ? DATA.fighters[fid].bond : null })); saveTeam(); renderBuilder();
+  const regular = Object.values(DATA.assists).filter((a) => !a.servant).map((a) => a.id).sort(() => Math.random() - .5);
+  team = fs.map((fid) => ({ fid, aid: Math.random() < 0.4 ? DATA.fighters[fid].bond : regular.pop() })); saveTeam(); renderBuilder();
 };
 $('#btnReady').onclick = () => socket.emit('team', { team, placement: [0, 2, 4] });
 
@@ -451,7 +452,7 @@ function renderPanel() {
   }
   html += `<p><b>${esc(f.skill.name)}</b> <span class="muted">${f.skill.kind} · CD ${f.skill.cd}${u.cd ? ` · ready in ${u.cd}` : ' · ready'}</span> — ${esc(f.skill.text)}</p>`;
   html += `<p><b>${esc(f.final.name)}</b> <span class="muted">${cardWord(npc)} NP · ${u.fsCd ? 'cooling down' : '100% gauge'}</span> — ${esc(f.final.text)}</p>`;
-  if (a) html += `<p>${spiritIcon(a)} <b>${esc(a.name)}</b> <span class="muted">Bond CE · passive</span> — ${esc(a.effectText)}</p>`;
+  if (a) html += `<p>${spiritIcon(a)} <b>${esc(a.name)}</b> <span class="muted">${a.bond ? 'Bond CE' : `${a.rarity}★ CE`} · ${esc(a.skillName)}</span> — ${esc(a.effectText)}</p>`;
   if ((u.buffs || []).length) html += `<p class="muted">On it: ${esc(u.buffs.join(', '))}</p>`;
   html += `<p class="muted">HP ${u.hp}/${u.maxHp} · Break ${u.breakCount}/${f.break}${stTxt ? ' · ' + esc(stTxt) : ''}</p>`;
   p.innerHTML = html;
@@ -832,11 +833,12 @@ function renderDex() {
   document.querySelectorAll('#dexTypes button').forEach((b) => b.classList.toggle('on', b.dataset.type === dex.type));
   const q = dex.q.toLowerCase();
   const match = (x) => (!dex.type || x.type === dex.type || (x.forms && Object.values(x.forms).some((fm) => fm.type === dex.type))) && (!q || x.name.toLowerCase().includes(q) || x.series.toLowerCase().includes(q));
-  const list = (dex.tab === 'f' ? Object.values(DATA.fighters).filter(match) : Object.values(DATA.assists).filter(match)).sort(bySort);
-  $('#dexCount').textContent = `${list.length} ${dex.tab === 'f' ? 'servants' : 'Bond CEs'}`;
+  const ceMatch = (a) => !q || a.name.toLowerCase().includes(q) || (a.servantName || '').toLowerCase().includes(q) || a.skillName.toLowerCase().includes(q);
+  const list = dex.tab === 'f' ? Object.values(DATA.fighters).filter(match).sort(bySort) : Object.values(DATA.assists).filter(ceMatch).sort(ceSort);
+  $('#dexCount').textContent = `${list.length} ${dex.tab === 'f' ? 'servants' : 'CEs'}`;
   $('#dexGrid').innerHTML = list.map((x) => dex.tab === 'f'
     ? `<div class="gcell" data-id="${x.id}">${portrait(x)}${noTag(x)}<div class="gstars">${starsHTML(x.rarity)}</div><div class="nm">${ci(x.type)} ${esc(x.name)}</div>${(x.skins || []).length ? `<span class="skinct">${x.skins.length + 1}</span>` : ''}</div>`
-    : `<div class="gcell sp" data-id="${x.id}"><div class="portrait spP t-${tk(x.type)}">${spiritImg(x)}</div>${noTag(x)}<div class="nm">${ci(x.type)} ${esc(x.name)}</div></div>`).join('') || '<p class="muted">Nothing matches.</p>';
+    : `<div class="gcell sp" data-id="${x.id}"><div class="portrait spP">${spiritImg(x)}</div><div class="gstars">${starsHTML(x.rarity)}</div>${x.bond ? '<span class="spBadges"><i title="Bond CE">Bond</i></span>' : ''}<div class="nm">${esc(x.name)}</div></div>`).join('') || '<p class="muted">Nothing matches.</p>';
   $('#dexGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => openDexEntry(dex.tab, c.dataset.id));
 }
 function openDexEntry(tab, id, opt = {}) {
@@ -913,15 +915,23 @@ function fighterDex(f0, opt) {
   ${bond ? `<div class="dexSec">Bond CE</div><div class="chipRow"><button class="chip link" data-gos="${bond.id}">${spiritIcon(bond)} ${esc(bond.name)}</button></div><p class="muted" style="margin-top:4px">${esc(bond.effectText)}</p>` : ''}`;
 }
 function spiritDex(a, opt = {}) {
-  const f = DATA.fighters[a.servant];
+  const f = a.servant ? DATA.fighters[a.servant] : null;
+  const equip = opt.equip != null && team[opt.equip] ? (() => {
+    const t = team[opt.equip], fn = DATA.fighters[t.fid].name;
+    if (a.servant && a.servant !== t.fid) return `<div class="pickBar"><button class="big" disabled>Only for ${esc(a.servantName)}</button></div>`;
+    const other = team.findIndex((x, j) => j !== opt.equip && x.aid === a.id);
+    const lbl = t.aid === a.id ? `Remove from ${fn}` : other >= 0 ? `Move from ${DATA.fighters[team[other].fid].name} to ${fn}` : `Equip on ${fn}`;
+    return `<div class="pickBar"><button class="big ${t.aid === a.id ? 'danger' : ''}" data-equip>${esc(lbl)}</button></div>`;
+  })() : '';
   return `<button class="ghost small dexClose">✕</button>
-  <div class="dexHead"><div class="dexArt"><div class="portrait spP t-${tk(a.type)}">${spiritImg(a)}</div></div>
-    <div><h2>${esc(a.name)}</h2><div class="muted">Bond CE · ${esc(a.servantName)}</div>
-    <div class="chips"><span class="chip">${ci(a.type)} ${a.type}</span><span class="chip">Passive</span></div></div></div>
+  <div class="dexHead"><div class="dexArt"><div class="portrait spP">${spiritImg(a)}</div></div>
+    <div><h2>${esc(a.name)}</h2><div class="muted">${starsHTML(a.rarity)} · ${a.bond ? `Bond CE · ${esc(a.servantName)}` : 'Craft Essence'} · FGO cost ${a.fgoCost}</div>
+    <div class="chips"><span class="chip">${esc(a.skillName)}</span><span class="chip">Passive</span></div></div></div>
   <div class="dexSec">Effect</div>
-  <p><b>${esc(a.skillName)}</b><br>${esc(a.effectText)}</p>
-  <p class="muted">Only works when equipped to ${esc(a.servantName)}. Each servant can equip one CE.</p>
-  <div class="dexSec">Servant</div><div class="chipRow"><button class="chip link" data-gof="${f.id}">${ci(f.type)}${esc(f.name)}</button></div>`;
+  <p>${esc(a.effectText)}</p>
+  <p class="muted">${a.bond ? `Only works when equipped to ${esc(a.servantName)}. ` : 'Each CE can be used once per team. '}Each servant can equip one CE. CEs don't count toward team cost yet.</p>
+  ${equip}
+  ${f ? `<div class="dexSec">Servant</div><div class="chipRow"><button class="chip link" data-gof="${f.id}">${ci(f.type)}${esc(f.name)}</button></div>` : ''}`;
 }
 const DATA_TYPE_BONUS = 1;
 $('#btnDex').onclick = () => openDex('f');
@@ -935,6 +945,8 @@ $('#dexSheet').onclick = (e) => { if (e.target.id === 'dexSheet') $('#dexSheet')
 
 // ---------- Spirit picker (team building) ----------
 const sp = { slot: 0, q: '', type: '', series: '', mSeries: false, mType: false };
+// CE order: regular CEs by rarity (high first) then name, then Bond CEs by servant number
+const ceSort = (a, b) => (a.bond - b.bond) || (a.bond ? (a.no - b.no) : (b.rarity - a.rarity) || a.name.localeCompare(b.name));
 function openSpiritPick(i) {
   sp.slot = i; sp.q = ''; $('#spSearch').value = '';
   show('spiritPick'); renderSpiritPick(); window.scrollTo(0, 0);
@@ -944,31 +956,26 @@ function renderSpiritPick() {
   if (!DATA || !t) { show('builder'); return; }
   const f = FD(t), f0 = DATA.fighters[t.fid];
   const cur = t.aid && DATA.assists[t.aid];
-  $('#spFor').innerHTML = `${portrait({ art: f.baseArt || f.art })}<div class="spForTxt"><div class="muted">${sp.slot < 3 ? `Starter ${sp.slot + 1}` : `Bench ${sp.slot - 2}`}</div><b>${esc(f0.name)}${f.form ? ` <span class="muted">(${esc(f.form)})</span>` : ''}</b><div class="muted">${esc(f0.series)} · ${ci(f.type)} ${f.type}</div></div>
-    ${cur ? `<div class="spCur">${spiritIcon(cur)}<span>${esc(cur.name)}</span><button class="ghost small" id="spNone">Remove</button></div>` : '<div class="spCur muted">No Spirit yet</div>'}`;
+  $('#spFor').innerHTML = `${portrait({ art: f.art })}<div class="spForTxt"><div class="muted">${sp.slot < 3 ? `Starter ${sp.slot + 1}` : `Bench ${sp.slot - 2}`}</div><b>${esc(f0.name)}</b><div class="muted">${ci(f.type)} ${f.type} · ${starsHTML(f0.rarity)}</div></div>
+    ${cur ? `<div class="spCur">${spiritIcon(cur)}<span>${esc(cur.name)}</span><button class="ghost small" id="spNone">Remove</button></div>` : '<div class="spCur muted">No CE yet</div>'}`;
   const nb = $('#spNone'); if (nb) nb.onclick = () => { t.aid = null; saveTeam(); renderSpiritPick(); };
-  const allSeries = [...new Set(Object.values(DATA.assists).map((a) => a.series))].sort((a, b) => a.localeCompare(b));
-  $('#spSeries').innerHTML = `<option value="">All series</option>${allSeries.map((x) => `<option value="${esc(x)}" ${x === sp.series ? 'selected' : ''}>${esc(x)}${x === f0.series ? ' ★' : ''}</option>`).join('')}`;
-  document.querySelectorAll('#spMatch [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === 'series' ? sp.mSeries : sp.mType));
-  document.querySelectorAll('#spTypes button').forEach((b) => b.classList.toggle('on', b.dataset.type === sp.type));
+  document.querySelectorAll('#spMatch [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === (sp.m || 'all')));
   document.querySelectorAll('#spiritPick .sortSeg button').forEach((b) => b.classList.toggle('on', b.dataset.sort === sortBy));
   const q = sp.q.toLowerCase();
   const owner = new Map(); team.forEach((x, j) => { if (x.aid && j !== sp.slot) owner.set(x.aid, DATA.fighters[x.fid].name); });
-  const list = Object.values(DATA.assists).filter((a) =>
-    (!q || a.name.toLowerCase().includes(q) || a.series.toLowerCase().includes(q) || a.skillName.toLowerCase().includes(q)) &&
-    (!sp.type || a.type === sp.type) && (!sp.series || a.series === sp.series) &&
-    (!sp.mSeries || a.series === f0.series) && (!sp.mType || a.type === f.type)).sort(bySort);
+  const m = sp.m || 'all';
+  const list = Object.values(DATA.assists).filter((a) => (!a.servant || a.servant === t.fid) &&
+    (!q || a.name.toLowerCase().includes(q) || a.skillName.toLowerCase().includes(q) || a.effectText.toLowerCase().includes(q)) &&
+    (m === 'all' || (m === 'bond' ? a.bond : m === 'low' ? !a.bond && a.rarity <= 2 : !a.bond && a.rarity === +m))).sort(ceSort);
   $('#spGrid').innerHTML = list.map((a) => `<div class="gcell sp ${a.id === t.aid ? 'picked' : ''} ${owner.has(a.id) ? 'taken' : ''}" data-id="${a.id}">
-      <div class="portrait spP t-${tk(a.type)}">${spiritImg(a)}</div>${noTag(a)}
-      <span class="spBadges">${a.series === f0.series ? '<i title="Same series">★</i>' : ''}${a.type === f.type ? '<i title="Same type">◆</i>' : ''}</span>
-      <div class="nm">${ci(a.type)} ${esc(a.name)}</div>
-      ${owner.has(a.id) ? `<div class="onWho">On ${esc(owner.get(a.id))}</div>` : ''}</div>`).join('') || '<p class="muted" style="padding:12px">No Spirits match these filters.</p>';
+      <div class="portrait spP">${spiritImg(a)}</div><div class="gstars">${starsHTML(a.rarity)}</div>
+      ${a.bond ? '<span class="spBadges"><i title="Bond CE">Bond</i></span>' : ''}
+      <div class="nm">${esc(a.name)}</div><div class="ceEff">${esc(a.skillName)}</div>
+      ${owner.has(a.id) ? `<div class="onWho">On ${esc(owner.get(a.id))}</div>` : ''}</div>`).join('') || '<p class="muted" style="padding:12px">No CEs match.</p>';
   $('#spGrid').querySelectorAll('.gcell').forEach((c) => c.onclick = () => openDexEntry('s', c.dataset.id, { equip: sp.slot }));
 }
 $('#spSearch').oninput = (e) => { sp.q = e.target.value; renderSpiritPick(); };
-$('#spSeries').onchange = (e) => { sp.series = e.target.value; renderSpiritPick(); };
-document.querySelectorAll('#spMatch [data-m]').forEach((b) => b.onclick = () => { if (b.dataset.m === 'series') sp.mSeries = !sp.mSeries; else sp.mType = !sp.mType; renderSpiritPick(); });
-document.querySelectorAll('#spTypes button').forEach((b) => b.onclick = () => { sp.type = sp.type === b.dataset.type ? '' : b.dataset.type; renderSpiritPick(); });
+document.querySelectorAll('#spMatch [data-m]').forEach((b) => b.onclick = () => { sp.m = b.dataset.m; renderSpiritPick(); });
 $('#btnSpBack').onclick = () => { show('builder'); renderBuilder(); };
 
 // ---------- Opponent lineup: only what you've seen ----------

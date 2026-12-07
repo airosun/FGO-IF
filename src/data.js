@@ -1,6 +1,8 @@
 // Game data for FGO-IF. Servant rows live in ./servants.js (generated from the "FGO-IF Servant Kits" Sheet).
 // Stats are on the Sheet's scale; HP is multiplied by HP_SCALE in battle.
 const ROWS = require('./servants');
+const CES = require('./ces');
+const CE_COST = { 5: 12, 4: 9, 3: 5, 2: 3, 1: 1 }; // FGO CE costs by rarity (not used for team cost yet)
 
 const HP_SCALE = 10;
 
@@ -43,10 +45,24 @@ for (const r of ROWS) {
   };
   const b = r.bond;
   assists[b.id] = {
-    id: b.id, art: b.id, img: b.img, name: b.name, servant: r.id, servantName: r.name,
+    id: b.id, art: b.id, img: b.img, name: b.name, servant: r.id, servantName: r.name, bond: true, rarity: 4, fgoCost: 9,
     series: r.name, type: r.cls, effect: r.id, trigger: 'Passive', effectText: b.text, skillName: b.skillName, bonus: '', no: r.no,
     hp: 0, atk: 0, def: 0, crit: 0, deathRate: 0,
   };
+}
+
+// regular CEs (images: public/images/ces/<id>.png|webp)
+{
+  const fs = require('fs'), path = require('path');
+  let files = [];
+  try { files = fs.readdirSync(path.join(__dirname, '..', 'public', 'images', 'ces')); } catch (e) { /* none */ }
+  CES.forEach(([id, name, rarity, skillName, text], i) => {
+    assists[id] = {
+      id, art: id, img: files.find((f) => f.replace(/\.[^.]+$/, '') === id) || null, name, servant: null, servantName: null, bond: false,
+      rarity, fgoCost: CE_COST[rarity], series: 'CE', type: 'CE', effect: id, trigger: 'Passive', effectText: text, skillName, bonus: '', no: 1000 + i,
+      hp: 0, atk: 0, def: 0, crit: 0, deathRate: 0,
+    };
+  });
 }
 
 const statuses = {};

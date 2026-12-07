@@ -1,0 +1,36 @@
+// Regular Craft Essences (from FGO-Brawl), reworked for FGO-IF. Passive: each works on its own once equipped.
+// Each servant equips one CE (a regular CE or its own Bond CE), and each CE can be used once per team.
+// rarity and fgoCost are kept from FGO for a future CE cost; CEs don't count toward team cost yet.
+// [id, name, rarity, short effect name, effect text]
+module.exports = [
+  ['verdant-sound-of-destruction', 'Verdant Sound of Destruction', 4, 'Buster Up', '+15% Buster damage (attacks and NPs).'],
+  ['projection', 'Projection', 4, 'Arts Up', '+15% Arts damage (attacks and NPs).'],
+  ['gandr', 'Gandr', 4, 'Quick Up', '+15% Quick damage (attacks and NPs).'],
+  ['heavens-feel', "Heaven's Feel", 5, 'NP Damage Up', 'Its Noble Phantasm deals +30% damage.'],
+  ['the-black-grail', 'The Black Grail', 5, 'Black Grail', 'Its Noble Phantasm deals +50% damage, but it loses 10% max HP each time it fires one.'],
+  ['kaleidoscope', 'Kaleidoscope', 5, 'Kaleidoscope', 'Your team starts the battle with +30% NP gauge.'],
+  ['prisma-cosmos', 'Prisma Cosmos', 5, 'NP Charge', '+3% NP gauge at the start of each of your turns while this servant is on the field.'],
+  ['volumen-hydrargyrum', 'Volumen Hydrargyrum', 5, 'Mercury Shield', 'The first 2 hits it takes in the battle are nullified (like Invincible).'],
+  ['vessel-of-the-saint', 'Vessel of the Saint', 5, 'Holy Vessel', "Can't be debuffed for its first 3 turns, and heals 5% max HP at the start of each of its turns."],
+  ['iron-willed-training', 'Iron-Willed Training', 4, 'Iron Will', 'Each time it is hit, it gains +5% DEF for the rest of the battle (max +25%).'],
+  ['jack-o-lantern', "Jack-o'-lantern", 3, 'NP Damage Up', 'Its Noble Phantasm deals +15% damage.'],
+  ['fruitful', 'Fruitful', 2, 'ATK Up', '+10% damage.'],
+  ['mana-gauge', 'Mana Gauge', 3, 'Caster Killer', '+40% damage against Casters.'],
+  ['motored-cuirassier', 'Motored Cuirassier', 3, 'Rider Killer', '+40% damage against Riders.'],
+  ['storch-ritter', 'Storch Ritter', 3, 'Mad Charge', '+40% damage on a Berserker; +10% on anyone else.'],
+  ['fate-gudaguda-order', 'Fate/GUDAGUDA Order', 3, 'GUDAGUDA', 'On a 3★ or lower servant: +25% damage and +15% DEF. Otherwise +5% damage.'],
+  ['rins-pendant', "Rin's Pendant", 3, 'Crit Up', '+10% crit chance.'],
+  ['dragons-meridian', "Dragon's Meridian", 3, 'Opening Strike', 'Its first attack of each wave/battle deals +50% damage.'],
+  ['parted-sea', 'Parted Sea', 3, 'Parted Sea', 'Evades the first attack aimed at it each wave/battle.'],
+  ['trueshot', 'Trueshot', 3, 'Sure Hit', 'Its attacks pierce Evade.'],
+  ['covering-fire', 'Covering Fire', 4, 'Covering Fire', 'Allies beside it deal +10% damage.'],
+  ['necromancy', 'Necromancy', 4, 'Necromancy', 'The first time it would be defeated, 50% chance to survive with 20% HP.'],
+  ['battle-of-camlann', 'Battle of Camlann', 3, 'Camlann', 'When it is defeated, every ally deals +20% damage for 3 turns.'],
+  ['meditation', 'Meditation', 1, 'Meditation', 'Removes 1 debuff from itself at the start of each of its turns.'],
+  ['preemption', 'Preemption', 1, 'Preemption', 'Its skill starts the battle 1 turn closer to ready.'],
+  ['holy-shroud-of-magdalene', 'Holy Shroud of Magdalene', 4, 'Holy Shroud', "Enemies never get class advantage against it (their ×2 / ×1.5 hits count as ×1). Doesn't work against Origin Bullet."],
+  ['heroic-new-year', 'Heroic New Year', 4, 'New Year Guard', "The first hit with class advantage against it each wave/battle deals no damage. Doesn't work against Origin Bullet."],
+  ['origin-bullet', 'Origin Bullet', 5, 'Origin Bullet', "+20% damage (+50% against Casters). Its hits ignore the target's defensive CEs (Holy Shroud, Heroic New Year, Volumen Hydrargyrum, Parted Sea)."],
+  ['mystic-eyes-of-distortion', 'Mystic Eyes of Distortion', 4, 'Distortion', 'Hits it would deal at a class disadvantage (×0.5) deal ×1.5 instead.'],
+  ['ideal-holy-king', 'Ideal Holy King', 5, 'Ideal King', '+10% damage for each other ally on the field (max +20%).'],
+];
